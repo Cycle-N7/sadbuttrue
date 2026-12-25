@@ -88,36 +88,61 @@ function curve(a, b, c, p) {
   return (1 - p) * (1 - p) * a + 2 * (1 - p) * p * b + p * p * c;
 }
 
-// S এবং পরী
-function drawFairyScene(ctx, t) {
-  if (t < 8) return;
+// যেকোনো সময়ে পরী কোথায় থাকবে
+function fairyPos(t) {
   const grabY = S_POS.y - 100;
-  let fx, fy, scale = 1, alpha = 1, goingRight = true;
-
+  let x, y, scale = 1;
   if (t < 15) {
     const p = phase(t, 13, 15);
-    fx = curve(-150, 700, S_POS.x, p);
-    fy = curve(120, -40, grabY, p);
+    x = curve(-150, 700, S_POS.x, p);
+    y = curve(120, -40, grabY, p);
   } else {
     const p = phase(t, 15, 20);
-    fx = curve(S_POS.x, 700, 250, p);
-    fy = curve(grabY, 20, 180, p);
+    x = curve(S_POS.x, 700, 250, p);
+    y = curve(grabY, 20, 180, p);
     scale = 1 - 0.92 * p;
-    alpha = 1 - phase(t, 18, 20);
-    goingRight = false;
   }
-  fy += Math.sin(t * 8) * 8 * scale; // ডানা ঝাপটানোর দোল
+  // ডানার প্রতি ঝাপটায় একটু ওপরে-নিচে
+  y += Math.sin((t * Math.PI * 2) / 0.6) * 12 * scale;
+  return { x, y, scale };
+}
+
+// পরীর পেছনে ঝিকিমিকি আলোর রেখা
+function drawTrail(ctx, t, alpha) {
+  ctx.save();
+  ctx.fillStyle = "#fff3a8";
+  ctx.shadowColor = "#ffd84d";
+  ctx.shadowBlur = 10;
+  for (let i = 1; i <= 30; i++) {
+    const past = t - i * 0.04;
+    if (past < 13) break;
+    const f = fairyPos(past);
+    const x = f.x + Math.sin(i * 12.9) * 35 * f.scale;
+    const y = f.y + (50 + Math.cos(i * 7.3) * 35 + i) * f.scale;
+    ctx.globalAlpha = alpha * (1 - i / 31) * (0.6 + 0.4 * Math.sin(t * 15 + i));
+    ctx.beginPath();
+    ctx.arc(x, y, (2 + (i % 3) * 1.5) * f.scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// S এবং পরী
+function drawFairyScene(ctx, t) {
+  if (t < 8 || t >= 20) return;
+  const f = fairyPos(t);
+  const alpha = 1 - phase(t, 18, 20);
 
   // S
   let sx = S_POS.x, sy = S_POS.y;
   if (t >= 15) {
     const g = phase(t, 15, 15.4);
-    sx += (fx - sx) * g;
-    sy += (fy + 100 * scale - sy) * g;
+    sx += (f.x - sx) * g;
+    sy += (f.y + 100 * f.scale - sy) * g;
   }
   const sAlpha = t < 15 ? phase(t, 8, 10) : alpha;
   const glow = t > 10 ? 20 + 15 * Math.sin(t * 9) : 0;
-  drawSprite(ctx, sSprite, sx, sy, 240 * scale, sAlpha, false, glow);
+  drawSprite(ctx, sSprite, sx, sy, 240 * f.scale, sAlpha, false, glow);
 
   // চকমকে তারা
   if (t > 10 && t < 15) {
@@ -136,8 +161,10 @@ function drawFairyScene(ctx, t) {
   }
 
   if (t > 13) {
-    const flip = goingRight !== FAIRY_FACES_RIGHT;
-    drawSprite(ctx, fairySprite, fx, fy, 220 * scale, alpha, flip, 0);
+    drawTrail(ctx, t, alpha);
+    const order = [0, 1, 2, 3, 2, 1];
+    const frame = order[Math.floor(t / 0.1) % order.length];
+    drawSprite(ctx, fairyFrames[frame], f.x, f.y, 255 * f.scale, alpha, false, 0);
   }
 }
 const dogSitImage = new Image();
