@@ -4,7 +4,7 @@ const fairyImage = new Image();
 fairyImage.src = "images/angle.png";
 
 const FAIRY_FACES_RIGHT = true; // ছবির পরী বামমুখী হলে false করুন
-const S_POS = { x: 1090, y: 300 };
+const S_POS = { x: 860, y: 300 };
 let sSprite, fairySprite;
 
 // ছবির চারপাশের স্বচ্ছ ফাঁকা অংশ কেটে ফেলে
@@ -55,10 +55,10 @@ function drawFireworks(ctx, t) {
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
   const bursts = [
-    [11.0, 1090, 260, "#ffd23f"],
-    [11.5, 970, 170, "#ff5d8f"],
-    [12.0, 1180, 180, "#5ef2ff"],
-    [12.5, 1080, 330, "#ffffff"],
+    [11.0, 860, 260, "#ffd23f"],
+    [11.5, 740, 170, "#ff5d8f"],
+    [12.0, 950, 180, "#5ef2ff"],
+    [12.5, 850, 330, "#ffffff"],
   ];
   bursts.forEach(([start, x, y, color]) => {
     const p = (t - start) / 1.3;
