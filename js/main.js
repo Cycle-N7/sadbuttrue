@@ -58,7 +58,7 @@ function play() {
   frameId = requestAnimationFrame(animate);
 }
 
-Promise.all([letterB.decode(), backgroundImage.decode(), brushImage.decode()])
+Promise.all([letterB.decode(), backgroundImage.decode(), brushImage.decode(), sImage.decode(), fairyImage.decode()])
   .then(() => {
     document.getElementById("playBtn").addEventListener("click", play);
     play();
