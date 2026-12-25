@@ -37,9 +37,7 @@ function drawWord(word, x, y, k, p) {
   ctx.restore();
 }
 
-function animate(time) {
-  if (startTime === null) startTime = time;
-  const t = (time - startTime) / 1000;
+function render(t) {
 
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
