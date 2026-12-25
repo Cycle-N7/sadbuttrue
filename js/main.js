@@ -60,6 +60,7 @@ function play() {
 
 Promise.all([letterB.decode(), backgroundImage.decode(), brushImage.decode(), sImage.decode(), fairyImage.decode()])
   .then(() => {
+    prepareSprites();
     document.getElementById("playBtn").addEventListener("click", play);
     play();
   })
