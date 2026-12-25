@@ -140,20 +140,33 @@ const dogSitImage = new Image();
 dogSitImage.src = "images/dogsit.png";
 const dogWalkImage = new Image();
 dogWalkImage.src = "images/dogwalk.png";
+const dogWalk2Image = new Image();
+dogWalk2Image.src = "images/dogwalk2.png";
 
-const DOG_FACES_RIGHT = true; // ছবির কুকুর বামমুখী হলে false করুন
-let dogSit, dogWalk;
+let dogSit, dogWalk, dogWalk2;
 
 function prepareDog() {
   dogSit = trim(dogSitImage);
   dogWalk = trim(dogWalkImage);
+  dogWalk2 = trim(dogWalk2Image);
 }
 
 function drawDog(ctx, t) {
   const walking = t > 20.5 && t < 25.5;
-  const x = 120 + 210 * phase(t, 20.5, 25.5);
-  const img = walking ? dogWalk : dogSit;
-  const h = walking ? 200 : 220;
-  const bob = walking ? Math.abs(Math.sin(t * 8)) * 10 : 0; // হাঁটার দুলুনি
-  drawSprite(ctx, img, x, 650 - h / 2 - bob, h, 1, !DOG_FACES_RIGHT, 0);
+  // পা যেন না পিছলায়, তাই সমান গতি
+  const p = Math.min(Math.max((t - 20.5) / 5, 0), 1);
+  const x = 140 + 190 * p;
+
+  let img = dogSit;
+  let h = 220;
+  let bob = 0;
+
+  if (walking) {
+    const step = Math.floor((t - 20.5) / 0.25) % 2; // প্রতি ০.২৫ সেকেন্ডে পা বদল
+    img = step === 0 ? dogWalk : dogWalk2;
+    h = 200;
+    bob = step * 4;
+  }
+
+  drawSprite(ctx, img, x, 650 - h / 2 - bob, h, 1, false, 0);
 }
