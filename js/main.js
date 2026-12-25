@@ -71,7 +71,7 @@ function play() {
 }
 
 Promise.all(
-  [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage, dogWalkImage]
+    [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage, dogWalkImage, dogWalk2Image]
     .map(img => img.decode())
 )
   .then(() => {
