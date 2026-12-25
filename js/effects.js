@@ -162,7 +162,7 @@ function drawDog(ctx, t) {
   let bob = 0;
 
   if (walking) {
-    const step = Math.floor((t - 20.5) / 0.25) % 2; // প্রতি ০.২৫ সেকেন্ডে পা বদল
+    const step = Math.floor((t - DOG_START) / 0.25) % 2;
     img = step === 0 ? dogWalk : dogWalk2;
     h = 200;
     bob = step * 4;
