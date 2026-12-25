@@ -16,6 +16,27 @@ function phase(t, start, end) {
 
 const mix = (a, b, p) => a + (b - a) * p;
 
+const DOG_START = 23; // কুকুর কখন হাঁটা শুরু করবে
+
+// লেখা নিচ থেকে ভেসে উঠবে
+function drawWord(word, x, y, k, p) {
+  if (p <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = p;
+  ctx.translate(x, y + (195 + 30 * (1 - p)) * k);
+  ctx.scale(k, k);
+  ctx.font = "bold 64px 'Comic Sans MS', cursive";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 8;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#3b2a1a";
+  ctx.strokeText(word, 0, 0);
+  ctx.fillStyle = "#fff6d5";
+  ctx.fillText(word, 0, 0);
+  ctx.restore();
+}
+
 function animate(time) {
   if (startTime === null) startTime = time;
   const t = (time - startTime) / 1000;
@@ -23,16 +44,16 @@ function animate(time) {
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
 
-  const shrink = phase(t, 20.5, 25.5);
-  const k = mix(1, 110 / B_HEIGHT, shrink); // ১১০ = কুকুরের অর্ধেক
+  const shrink = phase(t, DOG_START, DOG_START + 5);
+  const k = mix(1, 110 / B_HEIGHT, shrink);
 
   // B
   const bW = letterB.width * (B_HEIGHT / letterB.height);
   const bEndX = canvas.width / 2 - 150;
-  const bX = mix(-bW / 2, bEndX, phase(t, 0, 3));
-  const x = mix(bX, 520, shrink);
+  const x = mix(mix(-bW / 2, bEndX, phase(t, 0, 3)), 520, shrink);
   const y = mix(360, 595, shrink);
   ctx.drawImage(letterB, x - (bW * k) / 2, y - (B_HEIGHT * k) / 2, bW * k, B_HEIGHT * k);
+  drawWord("best", x, y, k, phase(t, 20, 21.5));
 
   // C (ব্রাশ)
   if (t > 3) {
@@ -40,9 +61,8 @@ function animate(time) {
     const bend = phase(t, 5, 7.5);
     const cX = bEndX + bW / 2 + 170;
     const straightY = GROUND_Y - BRUSH_LENGTH / 2 + BRUSH_LENGTH * (1 - rise);
-    const cY = mix(straightY, 360, bend);
     const nowX = mix(cX, 660, shrink);
-    const nowY = mix(cY, 595, shrink);
+    const nowY = mix(mix(straightY, 360, bend), 595, shrink);
 
     ctx.save();
     if (rise < 1) {
@@ -55,15 +75,15 @@ function animate(time) {
     drawBrush(ctx, 0, 0, bend);
     ctx.restore();
 
+    drawWord("choice", nowX, nowY, k, phase(t, 21.5, 23));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
 
   drawFairyScene(ctx, t);
   drawDog(ctx, t);
 
-  if (t < 26) frameId = requestAnimationFrame(animate);
+  if (t < DOG_START + 6) frameId = requestAnimationFrame(animate);
 }
-
 function play() {
   cancelAnimationFrame(frameId);
   startTime = null;
