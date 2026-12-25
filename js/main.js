@@ -81,20 +81,66 @@ function render(t) {
   drawDog(ctx, t);
 
 }
+const TOTAL = DOG_START + 6; // ভিডিওর মোট সময় (সেকেন্ড)
+let current = 0;
+let playing = false;
+
+const controls = document.querySelector(".controls");
+const playBtn = document.getElementById("playBtn");
+const bar = document.createElement("input");
+const label = document.createElement("span");
+
+bar.type = "range";
+bar.min = 0;
+bar.max = TOTAL;
+bar.step = 0.01;
+bar.style.cssText = "flex:1; accent-color:#ff0033; cursor:pointer";
+label.style.cssText = "color:white; font-family:Arial; min-width:90px";
+controls.style.cssText = "display:flex; align-items:center; gap:12px; width:95%; max-width:1280px";
+playBtn.after(bar, label);
+
+const format = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+function show() {
+  render(current);
+  bar.value = current;
+  label.textContent = `${format(current)} / ${format(TOTAL)}`;
+}
+
+function tick(now) {
+  current = Math.min((now - startTime) / 1000, TOTAL);
+  show();
+  if (current < TOTAL) frameId = requestAnimationFrame(tick);
+  else pause();
+}
+
 function play() {
+  if (current >= TOTAL) current = 0;
+  playing = true;
+  playBtn.textContent = "⏸ Pause";
+  startTime = performance.now() - current * 1000;
+  frameId = requestAnimationFrame(tick);
+}
+
+function pause() {
+  playing = false;
+  playBtn.textContent = "▶ Play";
   cancelAnimationFrame(frameId);
-  startTime = null;
-  frameId = requestAnimationFrame(animate);
 }
 
 Promise.all(
-    [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage, dogWalkImage, dogWalk2Image]
+  [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage, dogWalkImage, dogWalk2Image]
     .map(img => img.decode())
 )
   .then(() => {
     prepareSprites();
     prepareDog();
-    document.getElementById("playBtn").addEventListener("click", play);
+    playBtn.addEventListener("click", () => (playing ? pause() : play()));
+    bar.addEventListener("input", () => {
+      pause();
+      current = Number(bar.value);
+      show();
+    });
     play();
   })
   .catch(() => alert("ছবি পাওয়া যায়নি। images ফোল্ডার ও ফাইলের নাম দেখুন।"));
