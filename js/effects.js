@@ -136,3 +136,24 @@ function drawFairyScene(ctx, t) {
     drawSprite(ctx, fairySprite, fx, fy, 220 * scale, alpha, flip, 0);
   }
 }
+const dogSitImage = new Image();
+dogSitImage.src = "images/dogsit.png";
+const dogWalkImage = new Image();
+dogWalkImage.src = "images/dogwalk.png";
+
+const DOG_FACES_RIGHT = true; // ছবির কুকুর বামমুখী হলে false করুন
+let dogSit, dogWalk;
+
+function prepareDog() {
+  dogSit = trim(dogSitImage);
+  dogWalk = trim(dogWalkImage);
+}
+
+function drawDog(ctx, t) {
+  const walking = t > 20.5 && t < 25.5;
+  const x = 120 + 210 * phase(t, 20.5, 25.5);
+  const img = walking ? dogWalk : dogSit;
+  const h = walking ? 200 : 220;
+  const bob = walking ? Math.abs(Math.sin(t * 8)) * 10 : 0; // হাঁটার দুলুনি
+  drawSprite(ctx, img, x, 650 - h / 2 - bob, h, 1, !DOG_FACES_RIGHT, 0);
+}
