@@ -175,7 +175,7 @@ function drawRock(ctx, t) {
 function drawDog(ctx, t) {
   const walking = t > DOG_START && t < DOG_START + 5;
   const p = Math.min(Math.max((t - DOG_START) / 5, 0), 1);
-  const x = 1060 - 240 * p; // ডান থেকে বামে
+  const x = 1060 - 380 * p; // ডান থেকে বামে
 
   let img = dogSit;
   let h = 220;
