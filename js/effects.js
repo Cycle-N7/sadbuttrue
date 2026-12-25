@@ -1,7 +1,12 @@
 const sImage = new Image();
 sImage.src = "images/s.png";
-const fairyImage = new Image();
-fairyImage.src = "images/angle.png";
+const fairyFrames = [1, 2, 3, 4].map(n => {
+  const img = new Image();
+  img.src = `images/fairy${n}.png`;
+  return img;
+});
+// main.js যাতে চারটা ছবিই লোড হওয়ার অপেক্ষা করে
+const fairyImage = { decode: () => Promise.all(fairyFrames.map(i => i.decode())) };
 
 const FAIRY_FACES_RIGHT = true; // ছবির পরী বামমুখী হলে false করুন
 const S_POS = { x: 860, y: 300 };
