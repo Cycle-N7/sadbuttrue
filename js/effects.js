@@ -1,0 +1,138 @@
+const sImage = new Image();
+sImage.src = "images/s.png";
+const fairyImage = new Image();
+fairyImage.src = "images/angle.png";
+
+const FAIRY_FACES_RIGHT = true; // ছবির পরী বামমুখী হলে false করুন
+const S_POS = { x: 1090, y: 300 };
+let sSprite, fairySprite;
+
+// ছবির চারপাশের স্বচ্ছ ফাঁকা অংশ কেটে ফেলে
+function trim(img) {
+  const c = document.createElement("canvas");
+  c.width = img.width;
+  c.height = img.height;
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, c.width, c.height).data;
+  let x1 = c.width, y1 = c.height, x2 = 0, y2 = 0;
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      if (data[(y * c.width + x) * 4 + 3] > 20) {
+        x1 = Math.min(x1, x); x2 = Math.max(x2, x);
+        y1 = Math.min(y1, y); y2 = Math.max(y2, y);
+      }
+    }
+  }
+  const out = document.createElement("canvas");
+  out.width = x2 - x1 + 1;
+  out.height = y2 - y1 + 1;
+  out.getContext("2d").drawImage(c, -x1, -y1);
+  return out;
+}
+
+function prepareSprites() {
+  sSprite = trim(sImage);
+  fairySprite = trim(fairyImage);
+}
+
+function drawSprite(ctx, img, x, y, h, alpha, flip, glow) {
+  const w = img.width * (h / img.height);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1);
+  ctx.shadowColor = "#fff6a0";
+  ctx.shadowBlur = glow;
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+// আকাশ অন্ধকার ও আতসবাজি (অক্ষরের পেছনে)
+function drawFireworks(ctx, t) {
+  const shade = phase(t, 10.5, 11) - phase(t, 13, 14);
+  ctx.fillStyle = `rgba(10, 15, 50, ${0.45 * shade})`;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
+  const bursts = [
+    [11.0, 1090, 260, "#ffd23f"],
+    [11.5, 970, 170, "#ff5d8f"],
+    [12.0, 1180, 180, "#5ef2ff"],
+    [12.5, 1080, 330, "#ffffff"],
+  ];
+  bursts.forEach(([start, x, y, color]) => {
+    const p = (t - start) / 1.3;
+    if (p <= 0 || p >= 1) return;
+    const r = 170 * (1 - Math.pow(1 - p, 3));
+    ctx.save();
+    ctx.globalAlpha = 1 - p;
+    ctx.fillStyle = ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const d = r * (i % 2 ? 1 : 0.65);
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d + 60 * p * p, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+
+// বাঁকা পথে চলা
+function curve(a, b, c, p) {
+  return (1 - p) * (1 - p) * a + 2 * (1 - p) * p * b + p * p * c;
+}
+
+// S এবং পরী
+function drawFairyScene(ctx, t) {
+  if (t < 8) return;
+  const grabY = S_POS.y - 100;
+  let fx, fy, scale = 1, alpha = 1, goingRight = true;
+
+  if (t < 15) {
+    const p = phase(t, 13, 15);
+    fx = curve(-150, 700, S_POS.x, p);
+    fy = curve(120, -40, grabY, p);
+  } else {
+    const p = phase(t, 15, 20);
+    fx = curve(S_POS.x, 900, 250, p);
+    fy = curve(grabY, 20, 180, p);
+    scale = 1 - 0.92 * p;
+    alpha = 1 - phase(t, 18, 20);
+    goingRight = false;
+  }
+  fy += Math.sin(t * 8) * 8 * scale; // ডানা ঝাপটানোর দোল
+
+  // S
+  let sx = S_POS.x, sy = S_POS.y;
+  if (t >= 15) {
+    const g = phase(t, 15, 15.4);
+    sx += (fx - sx) * g;
+    sy += (fy + 100 * scale - sy) * g;
+  }
+  const sAlpha = t < 15 ? phase(t, 8, 10) : alpha;
+  const glow = t > 10 ? 20 + 15 * Math.sin(t * 9) : 0;
+  drawSprite(ctx, sSprite, sx, sy, 240 * scale, sAlpha, false, glow);
+
+  // চকমকে তারা
+  if (t > 10 && t < 15) {
+    ctx.fillStyle = "#fffbe0";
+    [[-90, -100], [95, -60], [-80, 90], [85, 105]].forEach(([dx, dy], i) => {
+      const r = 18 * Math.max(0, Math.sin(t * 6 + i * 1.7));
+      const x = sx + dx, y = sy + dy;
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.quadraticCurveTo(x, y, x, y + r);
+      ctx.quadraticCurveTo(x, y, x - r, y);
+      ctx.quadraticCurveTo(x, y, x, y - r);
+      ctx.fill();
+    });
+  }
+
+  if (t > 13) {
+    const flip = goingRight !== FAIRY_FACES_RIGHT;
+    drawSprite(ctx, fairySprite, fx, fy, 220 * scale, alpha, flip, 0);
+  }
+}
