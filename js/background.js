@@ -1,8 +1,13 @@
+const backgroundImage = new Image();
+backgroundImage.src = "images/background.png";
 
+// ছবি না টেনে পুরো স্ক্রিন ভরবে (বাড়তি অংশ কেটে যাবে)
 function drawBackground(ctx, width, height) {
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, "#a8d8ea");
-  sky.addColorStop(1, "#fdf6e3");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
+  const scale = Math.max(
+    width / backgroundImage.width,
+    height / backgroundImage.height
+  );
+  const w = backgroundImage.width * scale;
+  const h = backgroundImage.height * scale;
+  ctx.drawImage(backgroundImage, (width - w) / 2, (height - h) / 2, w, h);
 }
