@@ -38,7 +38,6 @@ function trim(img) {
 
 function prepareSprites() {
   sSprite = trim(sImage);
-  fairySprite = trim(fairyImage);
 }
 
 function drawSprite(ctx, img, x, y, h, alpha, flip, glow) {
