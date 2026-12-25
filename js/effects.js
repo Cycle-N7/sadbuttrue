@@ -96,7 +96,7 @@ function drawFairyScene(ctx, t) {
     fy = curve(120, -40, grabY, p);
   } else {
     const p = phase(t, 15, 20);
-    fx = curve(S_POS.x, 900, 250, p);
+    fx = curve(S_POS.x, 700, 250, p);
     fy = curve(grabY, 20, 180, p);
     scale = 1 - 0.92 * p;
     alpha = 1 - phase(t, 18, 20);
