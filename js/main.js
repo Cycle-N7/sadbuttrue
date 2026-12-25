@@ -20,6 +20,7 @@ function animate(time) {
   const t = (time - startTime) / 1000;
 
   drawBackground(ctx, canvas.width, canvas.height);
+  drawFireworks(ctx, t);
 
   // B: ০-৩ সেকেন্ড
   const bW = letterB.width * (B_HEIGHT / letterB.height);
