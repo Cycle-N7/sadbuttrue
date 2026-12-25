@@ -61,7 +61,7 @@ function animate(time) {
     const bend = phase(t, 5, 7.5);
     const cX = bEndX + bW / 2 + 170;
     const straightY = GROUND_Y - BRUSH_LENGTH / 2 + BRUSH_LENGTH * (1 - rise);
-    const nowX = mix(cX, 660, shrink);
+    const nowX = mix(cX, 480, shrink);
     const nowY = mix(mix(straightY, 360, bend), 595, shrink);
 
     ctx.save();
