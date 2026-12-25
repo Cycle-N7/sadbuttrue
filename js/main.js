@@ -48,7 +48,8 @@ function animate(time) {
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
 
-  if (t < 7.5) frameId = requestAnimationFrame(animate);
+  drawFairyScene(ctx, t);
+  if (t < 20) frameId = requestAnimationFrame(animate);
 }
 
 function play() {
