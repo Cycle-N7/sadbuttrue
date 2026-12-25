@@ -151,11 +151,31 @@ function prepareDog() {
   dogWalk2 = trim(dogWalk2Image);
 }
 
+// পাথর ও তার নিচের ঘাসের সীমানা
+const ROCK = [
+  [952, 600], [960, 570], [975, 550], [1002, 536], [1037, 536],
+  [1065, 545], [1090, 566], [1107, 590], [1112, 618], [1115, 720], [940, 720]
+];
+
+// পাথরটা আবার আঁকা, যাতে কুকুর তার আড়ালে থাকে
+function drawRock(ctx, t) {
+  ctx.save();
+  ctx.beginPath();
+  ROCK.forEach(([x, y]) => ctx.lineTo(x, y));
+  ctx.closePath();
+  ctx.clip();
+  drawBackground(ctx, ctx.canvas.width, ctx.canvas.height);
+  // আতসবাজির সময় পাথরও আকাশের মতো অন্ধকার হবে
+  const shade = phase(t, 10.5, 11) - phase(t, 13, 14);
+  ctx.fillStyle = `rgba(10, 15, 50, ${0.45 * shade})`;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+}
+
 function drawDog(ctx, t) {
   const walking = t > DOG_START && t < DOG_START + 5;
-  // পা যেন না পিছলায়, তাই সমান গতি
   const p = Math.min(Math.max((t - DOG_START) / 5, 0), 1);
-  const x = 140 + 190 * p;
+  const x = 1060 - 240 * p; // ডান থেকে বামে
 
   let img = dogSit;
   let h = 220;
@@ -168,5 +188,7 @@ function drawDog(ctx, t) {
     bob = step * 4;
   }
 
-  drawSprite(ctx, img, x, 650 - h / 2 - bob, h, 1, false, 0);
+  // true = ছবি উল্টে বামমুখী করা
+  drawSprite(ctx, img, x, 640 - h / 2 - bob, h, 1, true, 0);
+  drawRock(ctx, t);
 }
