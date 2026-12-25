@@ -80,7 +80,6 @@ function render(t) {
   drawFairyScene(ctx, t);
   drawDog(ctx, t);
 
-  if (t < DOG_START + 6) frameId = requestAnimationFrame(animate);
 }
 function play() {
   cancelAnimationFrame(frameId);
