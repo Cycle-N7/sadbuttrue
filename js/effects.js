@@ -154,7 +154,7 @@ function prepareDog() {
 function drawDog(ctx, t) {
   const walking = t > DOG_START && t < DOG_START + 5;
   // পা যেন না পিছলায়, তাই সমান গতি
-  const p = Math.min(Math.max((t - 20.5) / 5, 0), 1);
+  const p = Math.min(Math.max((t - DOG_START) / 5, 0), 1);
   const x = 140 + 190 * p;
 
   let img = dogSit;
