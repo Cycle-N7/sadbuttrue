@@ -49,7 +49,7 @@ function animate(time) {
 
   // B
   const bW = letterB.width * (B_HEIGHT / letterB.height);
-  const bEndX = canvas.width / 2 - 150;
+  const bEndX = canvas.width / 2 - 410;
   const x = mix(mix(-bW / 2, bEndX, phase(t, 0, 3)), 520, shrink);
   const y = mix(360, 595, shrink);
   ctx.drawImage(letterB, x - (bW * k) / 2, y - (B_HEIGHT * k) / 2, bW * k, B_HEIGHT * k);
