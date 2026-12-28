@@ -210,27 +210,91 @@ let dogPee;
 const PEE_FLIP = false; // কুকুরের তোলা পা C-এর উল্টো দিকে থাকলে true করুন
 const PEE_H = 210;      // ছবির উচ্চতা
 
-function drawPee(ctx, t, start, end) {
+function drawPee(ctx, t, start, end, ox, oy) {
+  if (t < start + 0.3) return;
+  const spread = phase(t, start + 0.8, end - 0.8); // C কতটা ভিজেছে
+  const flowing = t < end - 0.3;
+  const cx = 480, cy = 595, R = 42;                // C-এর মাঝখান ও মাপ
+  const from = Math.PI * 1.67, to = Math.PI * 0.33;
+  const tip = from - (from - to) * spread;
+
+  ctx.save();
+  ctx.lineCap = "round";
+
   // নিচে জমা পানি
-  const size = phase(t, start + 0.5, end);
-  if (size > 0) {
-    ctx.fillStyle = "rgba(240, 210, 40, 0.7)";
-    ctx.beginPath();
-    ctx.ellipse(510, 650, 55 * size, 9 * size, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (t < start + 0.3 || t > end - 0.3) return;
+  ctx.fillStyle = "rgba(100, 200, 240, 0.8)";
+  ctx.beginPath();
+  ctx.ellipse(490, 652, 70 * spread, 10 * spread, 0, 0, Math.PI * 2);
+  ctx.fill();
 
-  // ধারা: (600, 575) থেকে C (515, 605) পর্যন্ত
-  ctx.fillStyle = "#f5d327";
-  for (let i = 0; i < 40; i++) {
-    const p = (i / 40 + t * 2) % 1;
+  if (spread > 0) {
+    // C-এর গা ভেজা
+    ctx.strokeStyle = "rgba(110, 205, 245, 0.45)";
+    ctx.lineWidth = 30;
     ctx.beginPath();
-    ctx.arc(curve(600, 560, 515, p), curve(575, 540, 605, p), 3.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(cx, cy, R, from, tip, true);
+    ctx.stroke();
+
+    // গা বেয়ে নামা পানির রেখা
+    ctx.strokeStyle = "rgba(220, 245, 255, 0.9)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([14, 12]);
+    ctx.lineDashOffset = flowing ? t * 90 : 0;
+    [-9, 0, 9].forEach(d => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R + d, from, tip, true);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // ঝরে পড়া ফোঁটা
+    ctx.fillStyle = "#7fd0f2";
+    for (let i = 0; i < 9; i++) {
+      const a = from - (from - to) * (i / 8);
+      if (a < tip) continue;
+      const fall = (t * 1.6 + i * 0.37) % 1;
+      const x = cx + Math.cos(a) * (R + 12);
+      const y = cy + Math.sin(a) * (R + 12);
+      ctx.beginPath();
+      ctx.ellipse(x, y + (650 - y) * fall * fall, 2.5, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+
+  if (flowing) {
+    // মূল ধারা: কুকুর থেকে C-এর মাথায়
+    const reach = phase(t, start + 0.3, start + 0.8);
+    const tx = 488, ty = 550;
+    const stream = (width, color, dash) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash);
+      ctx.lineDashOffset = -t * 220;
+      ctx.beginPath();
+      for (let i = 0; i <= 30; i++) {
+        const p = (i / 30) * reach;
+        ctx.lineTo(curve(ox, (ox + tx) / 2, tx, p),
+                   curve(oy, ty - 50, ty, p) + Math.sin(p * 20 - t * 25) * 1.5);
+      }
+      ctx.stroke();
+    };
+    stream(7, "rgba(90, 185, 235, 0.85)", []);
+    stream(2.5, "#e8faff", [10, 9]);
+
+    // ছিটকানো ফোঁটা
+    if (reach === 1) {
+      ctx.fillStyle = "#aee4fa";
+      for (let i = 0; i < 14; i++) {
+        const p = (t * 2.5 + i / 14) % 1;
+        const side = (i % 2 ? 1 : -1) * (10 + (i % 5) * 7);
+        ctx.beginPath();
+        ctx.arc(tx + side * p, ty - 60 * p * (1 - p) + 25 * p * p, 3 * (1 - p), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
 }
-
 function drawDog(ctx, t) {
   if (!dogPee) dogPee = trim(dogPeeImage);
 
@@ -260,5 +324,7 @@ function drawDog(ctx, t) {
 
   drawSprite(ctx, img, x, 640 - h / 2 - bob, h, 1, flip, 0);
   drawRock(ctx, t);
-  drawPee(ctx, t, peeStart, peeEnd);
+    const w = dogPee.width * (PEE_H / dogPee.height);
+  drawPee(ctx, t, peeStart, peeEnd,
+          x - w / 2 + 0.2 * w, 640 - PEE_H + 0.69 * PEE_H);
 }
