@@ -129,7 +129,7 @@ function pause() {
 }
 
 Promise.all(
-  [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage, dogWalkImage, dogWalk2Image]
+    [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage, dogWalkImage, dogWalk2Image, dogPeeImage]
     .map(img => img.decode())
 )
   .then(() => {
