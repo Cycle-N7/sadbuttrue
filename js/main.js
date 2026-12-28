@@ -81,7 +81,7 @@ function render(t) {
   drawDog(ctx, t);
 
 }
-const TOTAL = DOG_START + 6; // ভিডিওর মোট সময় (সেকেন্ড)
+const TOTAL = DOG_START + 11; // ভিডিওর মোট সময় (সেকেন্ড)
 let current = 0;
 let playing = false;
 
