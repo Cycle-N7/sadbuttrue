@@ -203,23 +203,62 @@ function drawRock(ctx, t) {
   ctx.restore();
 }
 
-function drawDog(ctx, t) {
-  const walking = t > DOG_START && t < DOG_START + 5;
-  const p = Math.min(Math.max((t - DOG_START) / 5, 0), 1);
-  const x = 1060 - 480 * p; // ডান থেকে বামে
+const dogPeeImage = new Image();
+dogPeeImage.src = "images/dogpee.png";
+let dogPee;
 
-  let img = dogSit;
-  let h = 220;
-  let bob = 0;
+const PEE_FLIP = false; // কুকুরের তোলা পা C-এর উল্টো দিকে থাকলে true করুন
+const PEE_H = 210;      // ছবির উচ্চতা
+
+function drawPee(ctx, t, start, end) {
+  // নিচে জমা পানি
+  const size = phase(t, start + 0.5, end);
+  if (size > 0) {
+    ctx.fillStyle = "rgba(240, 210, 40, 0.7)";
+    ctx.beginPath();
+    ctx.ellipse(510, 650, 55 * size, 9 * size, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (t < start + 0.3 || t > end - 0.3) return;
+
+  // ধারা: (600, 575) থেকে C (515, 605) পর্যন্ত
+  ctx.fillStyle = "#f5d327";
+  for (let i = 0; i < 40; i++) {
+    const p = (i / 40 + t * 2) % 1;
+    ctx.beginPath();
+    ctx.arc(curve(600, 560, 515, p), curve(575, 540, 605, p), 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawDog(ctx, t) {
+  if (!dogPee) dogPee = trim(dogPeeImage);
+
+  const walkEnd = DOG_START + 5;
+  const peeStart = walkEnd + 0.5;
+  const peeEnd = peeStart + 3.5;
+  const walking = t > DOG_START && t < walkEnd;
+  const peeing = t >= peeStart && t < peeEnd;
+  const p = Math.min(Math.max((t - DOG_START) / 5, 0), 1);
+  const x = 1060 - 400 * p;
+
+  let img = dogSit, h = 220, bob = 0, flip = true;
 
   if (walking) {
     const step = Math.floor((t - DOG_START) / 0.25) % 2;
     img = step === 0 ? dogWalk : dogWalk2;
     h = 200;
     bob = step * 4;
+  } else if (peeing) {
+    img = dogPee;
+    h = PEE_H;
+    flip = PEE_FLIP;
+  } else if (t >= walkEnd) {
+    img = dogWalk2;
+    h = 200;
   }
 
-  // true = ছবি উল্টে বামমুখী করা
-  drawSprite(ctx, img, x, 640 - h / 2 - bob, h, 1, true, 0);
+  drawSprite(ctx, img, x, 640 - h / 2 - bob, h, 1, flip, 0);
   drawRock(ctx, t);
+  drawPee(ctx, t, peeStart, peeEnd);
 }
