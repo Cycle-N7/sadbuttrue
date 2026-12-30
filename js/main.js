@@ -3,22 +3,24 @@ const ctx = canvas.getContext("2d");
 
 const B_HEIGHT = 300;
 const GROUND_Y = 630;
+const DOG_START = 23;
+const OFFSET = 28.8; // C আসবে ৩১.৮ সেকেন্ডে
+const TOTAL = OFFSET + DOG_START + 11;
 let startTime = null;
 let frameId = null;
+let current = 0;
+let playing = false;
 
 const letterB = new Image();
 letterB.src = "images/b.png";
+const music = new Audio("assets/bsong.mp3");
 
 function phase(t, start, end) {
   const p = Math.min(Math.max((t - start) / (end - start), 0), 1);
   return p * p * (3 - 2 * p);
 }
-
 const mix = (a, b, p) => a + (b - a) * p;
 
-const DOG_START = 23; // কুকুর কখন হাঁটা শুরু করবে
-
-// লেখা নিচ থেকে ভেসে উঠবে
 function drawWord(word, x, y, k, p) {
   if (p <= 0) return;
   ctx.save();
@@ -37,8 +39,8 @@ function drawWord(word, x, y, k, p) {
   ctx.restore();
 }
 
-function render(t) {
-
+function render(time) {
+  const t = time - OFFSET; // B-এর পরের দৃশ্যগুলোর সময়
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
 
@@ -48,12 +50,13 @@ function render(t) {
   // B
   const bW = letterB.width * (B_HEIGHT / letterB.height);
   const bEndX = canvas.width / 2 - 410;
-  const x = mix(mix(-bW / 2, bEndX, phase(t, 0, 3)), 300, shrink);
+  const x = mix(bEndX, 300, shrink);
   const y = mix(360, 595, shrink);
-  ctx.drawImage(letterB, x - (bW * k) / 2, y - (B_HEIGHT * k) / 2, bW * k, B_HEIGHT * k);
+  drawLetterB(ctx, letterB, x, y, bW * k, B_HEIGHT * k, time);
+  drawWind(ctx, bEndX, 360, time);
   drawWord("best", x, y, k, phase(t, 20, 21.5));
 
-  // C (ব্রাশ)
+  // C
   if (t > 3) {
     const rise = phase(t, 3, 5);
     const bend = phase(t, 5, 7.5);
@@ -61,7 +64,6 @@ function render(t) {
     const straightY = GROUND_Y - BRUSH_LENGTH / 2 + BRUSH_LENGTH * (1 - rise);
     const nowX = mix(cX, 480, shrink);
     const nowY = mix(mix(straightY, 360, bend), 595, shrink);
-
     ctx.save();
     if (rise < 1) {
       ctx.beginPath();
@@ -72,24 +74,18 @@ function render(t) {
     ctx.scale(k, k);
     drawBrush(ctx, 0, 0, bend);
     ctx.restore();
-
     drawWord("choice", nowX, nowY, k, phase(t, 21.5, 23));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
 
   drawFairyScene(ctx, t);
   drawDog(ctx, t);
-
 }
-const TOTAL = DOG_START + 11; // ভিডিওর মোট সময় (সেকেন্ড)
-let current = 0;
-let playing = false;
 
 const controls = document.querySelector(".controls");
 const playBtn = document.getElementById("playBtn");
 const bar = document.createElement("input");
 const label = document.createElement("span");
-
 bar.type = "range";
 bar.min = 0;
 bar.max = TOTAL;
@@ -108,7 +104,7 @@ function show() {
 }
 
 function tick(now) {
-  current = Math.min((now - startTime) / 1000, TOTAL);
+  current = Math.min(Math.max((now - startTime) / 1000, 0), TOTAL);
   show();
   if (current < TOTAL) frameId = requestAnimationFrame(tick);
   else pause();
@@ -119,6 +115,10 @@ function play() {
   playing = true;
   playBtn.textContent = "⏸ Pause";
   startTime = performance.now() - current * 1000;
+  if (current < 31.8) {
+    music.currentTime = current;
+    music.play().catch(() => {});
+  }
   frameId = requestAnimationFrame(tick);
 }
 
@@ -126,11 +126,12 @@ function pause() {
   playing = false;
   playBtn.textContent = "▶ Play";
   cancelAnimationFrame(frameId);
+  music.pause();
 }
 
 Promise.all(
-    [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage, dogWalkImage, dogWalk2Image, dogPeeImage]
-    .map(img => img.decode())
+  [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage,
+   dogWalkImage, dogWalk2Image, dogPeeImage].map(img => img.decode())
 )
   .then(() => {
     prepareSprites();
@@ -141,6 +142,6 @@ Promise.all(
       current = Number(bar.value);
       show();
     });
-    play();
+    show(); // ব্রাউজার নিজে থেকে গান চালাতে দেয় না, তাই Play চাপতে হবে
   })
-  .catch(() => alert("ছবি পাওয়া যায়নি। images ফোল্ডার ও ফাইলের নাম দেখুন।"));
+  .catch(error => alert("এরর: " + error.message));
