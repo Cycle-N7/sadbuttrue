@@ -125,3 +125,53 @@ function drawWind(ctx, x, y, t) {
   }
   ctx.restore();
 }
+// ব্রাশের মাথা থেকে মেয়োনিজ (C-এর নিজস্ব জায়গা ধরে আঁকা)
+function drawMayo(ctx, time, start) {
+  const spread = phase(time, start, start + 6);
+  if (spread === 0) return;
+  const cx = 20, R = 115;
+  const from = (Math.PI * 305) / 180, to = (Math.PI * 55) / 180;
+  const tip = from - (from - to) * spread;
+  const point = (a, r) => [cx + Math.cos(a) * r, Math.sin(a) * r];
+
+  ctx.save();
+  ctx.lineCap = "round";
+
+  // ভেজা আস্তরণ
+  ctx.strokeStyle = "rgba(255, 252, 240, 0.45)";
+  ctx.lineWidth = 45;
+  ctx.beginPath();
+  ctx.arc(cx, 0, R, from, tip, true);
+  ctx.stroke();
+
+  // ঘন সসের থকথকে ধারা
+  ctx.shadowColor = "rgba(120, 90, 40, 0.4)";
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = "#fffaf0";
+  for (let a = from, i = 0; a >= tip; a -= 0.07, i++) {
+    const [x, y] = point(a, R + 12 + Math.sin(i * 1.3 - time * 4) * 7);
+    ctx.beginPath();
+    ctx.arc(x, y, 9 + 4 * Math.sin(i * 2.1), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ঝুলে থাকা ও ঝরে পড়া ফোঁটা
+  ctx.strokeStyle = "#fffaf0";
+  for (let i = 0; i < 9; i++) {
+    const a = from - (from - to) * (i / 8);
+    if (a < tip) continue;
+    const [x, y] = point(a, R + (i < 4 ? -35 : 15));
+    const q = (time * 0.6 + i * 0.29) % 1;
+    const len = 12 + 30 * Math.min(q * 2, 1);
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y + len);
+    ctx.stroke();
+    const fall = Math.max(q - 0.5, 0) * 2;
+    ctx.beginPath();
+    ctx.arc(x, y + len + 90 * fall * fall, 7 * (1 - fall * 0.6), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
