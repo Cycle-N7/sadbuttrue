@@ -93,7 +93,7 @@ function render(time) {
     drawWord("choice", nowX, nowY, k, phase(t, 21.5, 23));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
-
+  ctx.globalAlpha = 1; // বাকি সব আবার স্বাভাবিক
   drawFairyScene(ctx, t);
   drawDog(ctx, t);
 }
