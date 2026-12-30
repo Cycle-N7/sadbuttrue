@@ -298,7 +298,7 @@ function drawPee(ctx, t, start, end, ox, oy) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.setLineDash(dash);
-      ctx.lineDashOffset = -t * 220;
+      ctx.lineDashOffset = -t * 90;
       ctx.beginPath();
       for (let i = 0; i <= 30; i++) {
         const p = (i / 30) * reach;
