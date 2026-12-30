@@ -315,18 +315,18 @@ function drawPee(ctx, t, start, end, ox, oy) {
 function drawDog(ctx, t) {
   const walkEnd = DOG_START + 5;
   const peeStart = walkEnd + 0.5;
-  const peeEnd = peeStart + 3.5;
   const walking = t > DOG_START && t < walkEnd;
   const p = Math.min(Math.max((t - DOG_START) / 5, 0), 1);
   const x = 1060 - 400 * p;
-  let img = dogSit, h = 220, bob = 0, flip = true;
+  let img = dogSit, h = 220, bob = 0, tilt = 0, flip = true;
 
   if (walking) {
     const step = Math.floor((t - DOG_START) / 0.25) % 2;
     img = step === 0 ? dogWalk : dogWalk2;
     h = 200;
-    bob = step * 4;
-  } else if (t >= peeStart && t < peeEnd) {
+    bob = Math.abs(Math.sin(t * Math.PI * 2)) * 35; // লাফ
+    tilt = Math.sin(t * Math.PI * 2) * 0.18;        // হেলেদুলে নাচ
+  } else if (t >= peeStart && t < PEE_END) {
     img = dogPee;
     h = PEE_H;
     flip = PEE_FLIP;
@@ -335,8 +335,14 @@ function drawDog(ctx, t) {
     h = 200;
   }
 
-  drawSprite(ctx, img, x, 640 - h / 2 - bob, h, 1, flip, 0);
+  ctx.save();
+  ctx.translate(x, 640 - bob);
+  ctx.rotate(tilt);
+  drawSprite(ctx, img, 0, -h / 2, h, 1, flip, 0);
+  ctx.restore();
+
   drawRock(ctx, t);
   const w = dogPee.width * (PEE_H / dogPee.height);
-  drawPee(ctx, t, peeStart, peeEnd, x - w / 2 + 0.2 * w, 640 - PEE_H + 0.69 * PEE_H);
+  drawPee(ctx, t, peeStart, PEE_END,
+          x - w / 2 + 0.2 * w, 640 - PEE_H + 0.69 * PEE_H);
 }
