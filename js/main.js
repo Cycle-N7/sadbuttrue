@@ -55,7 +55,8 @@ function render(time) {
 
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
-
+  // S-এর সময় B ও C অদৃশ্য
+  ctx.globalAlpha = 1 - phase(t, 8, 9) + phase(t, 20, 21);
   const shrink = phase(t, DOG_START, DOG_START + 5);
   const k = mix(1, 110 / B_HEIGHT, shrink);
 
