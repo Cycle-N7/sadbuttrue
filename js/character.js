@@ -57,3 +57,71 @@ function drawSoil(ctx, x, y, t) {
     ctx.fill();
   }
 }
+// b.png-এর চারটা অংশ (০ থেকে ১ অনুপাতে সীমানা)
+const B_PARTS = [
+  { start: 1, end: 7, dx: 0, dy: -600, rot: 0,
+    poly: [[0,0],[.243,0],[.243,1],[.12,1],[.12,.3],[0,.3]] },
+  { start: 8, end: 14, dx: 0, dy: -600, rot: 0,
+    poly: [[.243,0],[.36,0],[.36,1],[.243,1]] },
+  { start: 15, end: 21, dx: 550, dy: -180, rot: 0.8,
+    poly: [[.36,0],[1,0],[1,.49],[.36,.49]] },
+  { start: 22, end: 27, dx: 550, dy: 160, rot: -0.8,
+    poly: [[.36,.49],[1,.49],[1,1],[.36,1]] },
+];
+
+function drawLetterB(ctx, img, x, y, w, h, t) {
+  if (t >= 27) {
+    ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+    return;
+  }
+  B_PARTS.forEach(part => {
+    const p = phase(t, part.start, part.end);
+    if (p === 0) return;
+    const off = 1 - p;
+    ctx.save();
+    ctx.globalAlpha = Math.min(p * 3, 1);
+    ctx.translate(x + part.dx * off, y + part.dy * off + Math.sin(t * 3) * 30 * off);
+    ctx.rotate(part.rot * off);
+    ctx.beginPath();
+    part.poly.forEach(([px, py]) => ctx.lineTo((px - 0.5) * w, (py - 0.5) * h));
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  });
+}
+
+// বাতাস ও ঝরা পাতা
+function drawWind(ctx, x, y, t) {
+  const alpha = phase(t, 27, 28) - phase(t, 32, 34.5);
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.7;
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.setLineDash([90, 160]);
+  ctx.lineDashOffset = -t * 260;
+  [-130, -30, 80, 160].forEach(dy => {
+    ctx.beginPath();
+    ctx.moveTo(x - 260, y + dy);
+    ctx.bezierCurveTo(x - 90, y + dy - 50, x + 90, y + dy + 50, x + 260, y + dy);
+    ctx.stroke();
+  });
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < 30; i++) {
+    const p = (t * 0.2 + i * 0.137) % 1;
+    ctx.save();
+    ctx.translate(x - 260 + 520 * p,
+                  y - 220 + ((i * 73) % 300) + 140 * p + Math.sin(t * 2 + i) * 18);
+    ctx.rotate(t * 2 + i);
+    ctx.fillStyle = i % 2 ? "#6fae2e" : "#a8d44a";
+    ctx.beginPath();
+    ctx.moveTo(-13, 0);
+    ctx.quadraticCurveTo(0, -9, 13, 0);
+    ctx.quadraticCurveTo(0, 9, -13, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
