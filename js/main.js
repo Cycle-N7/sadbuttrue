@@ -6,11 +6,13 @@ const GROUND_Y = 630;
 const DOG_START = 23;
 const OFFSET = 28.8;
 const C_START = 31.8;
-let EXTRA = 0;   // csong অনুযায়ী
-let EXTRA2 = 0;  // ssong অনুযায়ী
+let EXTRA = 0;
+let EXTRA2 = 0;
 let S_START = OFFSET + 8;
+let DOG_SONG_START = OFFSET + 20;
+let PEE_END = 35.5;
 let NOW = 0;
-let TOTAL = OFFSET + DOG_START + 11;
+let TOTAL = OFFSET + PEE_END + 2;
 
 let startTime = null;
 let frameId = null;
@@ -22,6 +24,7 @@ letterB.src = "images/b.png";
 const music = new Audio("assets/bsong.mp3");
 const song = new Audio("assets/csong.mp3");
 const sSong = new Audio("assets/ssong.mp3");
+const dogSong = new Audio("assets/dogsong.mp3");
 
 function phase(t, start, end) {
   const p = Math.min(Math.max((t - start) / (end - start), 0), 1);
@@ -55,8 +58,8 @@ function render(time) {
 
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
-  // S-এর সময় B ও C অদৃশ্য
   ctx.globalAlpha = 1 - phase(t, 8, 9) + phase(t, 20, 21);
+
   const shrink = phase(t, DOG_START, DOG_START + 5);
   const k = mix(1, 110 / B_HEIGHT, shrink);
 
@@ -84,8 +87,8 @@ function render(time) {
     }
     ctx.translate(nowX, nowY);
     ctx.scale(k, k);
-    ctx.translate(Math.sin(time * 50) * 3, Math.cos(time * 41) * 2);
-    ctx.rotate(Math.sin(time * 43) * 0.025);
+    ctx.translate(Math.sin(time * 40), Math.cos(time * 33) * 0.7); // হালকা কাঁপুনি
+    ctx.rotate(Math.sin(time * 35) * 0.006);
     drawBrush(ctx, 0, 0, bend);
     drawMayo(ctx, time, OFFSET + 7.5);
     ctx.restore();
@@ -93,7 +96,8 @@ function render(time) {
     drawWord("choice", nowX, nowY, k, phase(t, 21.5, 23));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
-  ctx.globalAlpha = 1; // বাকি সব আবার স্বাভাবিক
+
+  ctx.globalAlpha = 1;
   drawFairyScene(ctx, t);
   drawDog(ctx, t);
 }
@@ -114,16 +118,17 @@ playBtn.after(bar, label);
 const format = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 function syncMusic() {
-  [[music, 0], [song, C_START], [sSong, S_START]].forEach(([audio, from]) => {
-    const at = current - from;
-    const on = playing && at >= 0 && at < audio.duration;
-    if (on && audio.paused) {
-      audio.currentTime = at;
-      audio.play().catch(() => {});
-    } else if (!on) {
-      audio.pause();
-    }
-  });
+  [[music, 0], [song, C_START], [sSong, S_START], [dogSong, DOG_SONG_START]]
+    .forEach(([audio, from]) => {
+      const at = current - from;
+      const on = playing && at >= 0 && at < audio.duration;
+      if (on && audio.paused) {
+        audio.currentTime = at;
+        audio.play().catch(() => {});
+      } else if (!on) {
+        audio.pause();
+      }
+    });
 }
 
 function show() {
@@ -167,14 +172,16 @@ Promise.all(
   [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage,
    dogWalkImage, dogWalk2Image, dogPeeImage].map(img => img.decode())
 )
-  .then(() => Promise.all([ready(music), ready(song), ready(sSong)]))
+  .then(() => Promise.all([music, song, sSong, dogSong].map(ready)))
   .then(() => {
     prepareSprites();
     prepareDog();
     EXTRA = Math.max((song.duration || 5) - 5, 0);
     EXTRA2 = Math.max((sSong.duration || 12) - 12, 0);
     S_START = OFFSET + 8 + EXTRA;
-    TOTAL += EXTRA + EXTRA2;
+    DOG_SONG_START = OFFSET + 20 + EXTRA + EXTRA2;
+    PEE_END = Math.max(20 + (dogSong.duration || 0), 35.5);
+    TOTAL = OFFSET + EXTRA + EXTRA2 + PEE_END + 2;
     bar.max = TOTAL;
     playBtn.addEventListener("click", () => (playing ? pause() : play()));
     bar.addEventListener("input", () => {
