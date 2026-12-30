@@ -1,29 +1,27 @@
 const canvas = document.getElementById("screen");
 const ctx = canvas.getContext("2d");
 
+// ---------- সময় ও মাপ ----------
 const B_HEIGHT = 300;
 const GROUND_Y = 630;
-const DOG_START = 23;
-const OFFSET = 28.8; // C আসবে ৩১.৮ সেকেন্ডে
-const C_START = 31.8;
-const song = new Audio("assets/song.mp3");
-let EXTRA = 0; // গান অনুযায়ী C-এর বাড়তি সময়
+const DOG_START = 23;  // দৃশ্যের হিসাবে কুকুর কখন হাঁটবে
+const OFFSET = 28.8;   // C-এর আগের বাড়তি সময়
+const C_START = 31.8;  // C আসার সময়
+let EXTRA = 0;         // csong অনুযায়ী বাড়তি সময়
 let TOTAL = OFFSET + DOG_START + 11;
 
-const ready = audio => new Promise(done => {
-  if (audio.readyState >= 1) return done();
-  audio.addEventListener("loadedmetadata", done);
-  audio.addEventListener("error", done);
-});
 let startTime = null;
 let frameId = null;
 let current = 0;
 let playing = false;
 
+// ---------- ছবি ও গান ----------
 const letterB = new Image();
 letterB.src = "images/b.png";
 const music = new Audio("assets/bsong.mp3");
+const song = new Audio("assets/csong.mp3");
 
+// ---------- সাহায্যকারী ফাংশন ----------
 function phase(t, start, end) {
   const p = Math.min(Math.max((t - start) / (end - start), 0), 1);
   return p * p * (3 - 2 * p);
@@ -48,9 +46,11 @@ function drawWord(word, x, y, k, p) {
   ctx.restore();
 }
 
+// ---------- একটা ফ্রেম আঁকা ----------
 function render(time) {
   let t = time - OFFSET;
-  if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0); // গান শেষ হওয়া পর্যন্ত S অপেক্ষা করবে // B-এর পরের দৃশ্যগুলোর সময়
+  if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0); // গান শেষে S আসবে
+
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
 
@@ -74,6 +74,7 @@ function render(time) {
     const straightY = GROUND_Y - BRUSH_LENGTH / 2 + BRUSH_LENGTH * (1 - rise);
     const nowX = mix(cX, 480, shrink);
     const nowY = mix(mix(straightY, 360, bend), 595, shrink);
+
     ctx.save();
     if (rise < 1) {
       ctx.beginPath();
@@ -87,6 +88,7 @@ function render(time) {
     drawBrush(ctx, 0, 0, bend);
     drawMayo(ctx, time, OFFSET + 7.5);
     ctx.restore();
+
     drawWord("choice", nowX, nowY, k, phase(t, 21.5, 23));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
@@ -95,6 +97,7 @@ function render(time) {
   drawDog(ctx, t);
 }
 
+// ---------- কন্ট্রোল ও টাইমলাইন ----------
 const controls = document.querySelector(".controls");
 const playBtn = document.getElementById("playBtn");
 const bar = document.createElement("input");
@@ -110,10 +113,24 @@ playBtn.after(bar, label);
 
 const format = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+function syncMusic() {
+  [[music, 0], [song, C_START]].forEach(([audio, from]) => {
+    const at = current - from;
+    const on = playing && at >= 0 && at < audio.duration;
+    if (on && audio.paused) {
+      audio.currentTime = at;
+      audio.play().catch(() => {});
+    } else if (!on) {
+      audio.pause();
+    }
+  });
+}
+
 function show() {
   render(current);
   bar.value = current;
   label.textContent = `${format(current)} / ${format(TOTAL)}`;
+  syncMusic();
 }
 
 function tick(now) {
@@ -128,10 +145,7 @@ function play() {
   playing = true;
   playBtn.textContent = "⏸ Pause";
   startTime = performance.now() - current * 1000;
-  if (current < 31.8) {
-    music.currentTime = current;
-    music.play().catch(() => {});
-  }
+  syncMusic();
   frameId = requestAnimationFrame(tick);
 }
 
@@ -139,22 +153,34 @@ function pause() {
   playing = false;
   playBtn.textContent = "▶ Play";
   cancelAnimationFrame(frameId);
-  music.pause();
+  syncMusic();
 }
+
+// ---------- সব লোড হলে শুরু ----------
+const ready = audio => new Promise(done => {
+  if (audio.readyState >= 1) return done();
+  audio.addEventListener("loadedmetadata", done);
+  audio.addEventListener("error", done);
+  setTimeout(done, 4000);
+});
 
 Promise.all(
   [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage,
    dogWalkImage, dogWalk2Image, dogPeeImage].map(img => img.decode())
 )
+  .then(() => Promise.all([ready(music), ready(song)]))
   .then(() => {
     prepareSprites();
     prepareDog();
+    EXTRA = Math.max((song.duration || 5) - 5, 0);
+    TOTAL += EXTRA;
+    bar.max = TOTAL;
     playBtn.addEventListener("click", () => (playing ? pause() : play()));
     bar.addEventListener("input", () => {
       pause();
       current = Number(bar.value);
       show();
     });
-    show(); // ব্রাউজার নিজে থেকে গান চালাতে দেয় না, তাই Play চাপতে হবে
+    show();
   })
   .catch(error => alert("এরর: " + error.message));
