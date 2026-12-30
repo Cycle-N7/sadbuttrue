@@ -1,13 +1,15 @@
 const canvas = document.getElementById("screen");
 const ctx = canvas.getContext("2d");
 
-// ---------- সময় ও মাপ ----------
 const B_HEIGHT = 300;
 const GROUND_Y = 630;
-const DOG_START = 23;  // দৃশ্যের হিসাবে কুকুর কখন হাঁটবে
-const OFFSET = 28.8;   // C-এর আগের বাড়তি সময়
-const C_START = 31.8;  // C আসার সময়
-let EXTRA = 0;         // csong অনুযায়ী বাড়তি সময়
+const DOG_START = 23;
+const OFFSET = 28.8;
+const C_START = 31.8;
+let EXTRA = 0;   // csong অনুযায়ী
+let EXTRA2 = 0;  // ssong অনুযায়ী
+let S_START = OFFSET + 8;
+let NOW = 0;
 let TOTAL = OFFSET + DOG_START + 11;
 
 let startTime = null;
@@ -15,13 +17,12 @@ let frameId = null;
 let current = 0;
 let playing = false;
 
-// ---------- ছবি ও গান ----------
 const letterB = new Image();
 letterB.src = "images/b.png";
 const music = new Audio("assets/bsong.mp3");
 const song = new Audio("assets/csong.mp3");
+const sSong = new Audio("assets/ssong.mp3");
 
-// ---------- সাহায্যকারী ফাংশন ----------
 function phase(t, start, end) {
   const p = Math.min(Math.max((t - start) / (end - start), 0), 1);
   return p * p * (3 - 2 * p);
@@ -46,10 +47,11 @@ function drawWord(word, x, y, k, p) {
   ctx.restore();
 }
 
-// ---------- একটা ফ্রেম আঁকা ----------
 function render(time) {
+  NOW = time;
   let t = time - OFFSET;
-  if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0); // গান শেষে S আসবে
+  if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0);
+  if (t > 13) t = 13 + Math.max(t - 13 - EXTRA2, 0);
 
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
@@ -57,7 +59,6 @@ function render(time) {
   const shrink = phase(t, DOG_START, DOG_START + 5);
   const k = mix(1, 110 / B_HEIGHT, shrink);
 
-  // B
   const bW = letterB.width * (B_HEIGHT / letterB.height);
   const bEndX = canvas.width / 2 - 410;
   const x = mix(bEndX, 300, shrink);
@@ -66,7 +67,6 @@ function render(time) {
   drawWind(ctx, bEndX, 360, time);
   drawWord("best", x, y, k, phase(t, 20, 21.5));
 
-  // C
   if (t > 3) {
     const rise = phase(t, 3, 5);
     const bend = phase(t, 5, 7.5);
@@ -83,7 +83,7 @@ function render(time) {
     }
     ctx.translate(nowX, nowY);
     ctx.scale(k, k);
-    ctx.translate(Math.sin(time * 50) * 3, Math.cos(time * 41) * 2); // কাঁপুনি
+    ctx.translate(Math.sin(time * 50) * 3, Math.cos(time * 41) * 2);
     ctx.rotate(Math.sin(time * 43) * 0.025);
     drawBrush(ctx, 0, 0, bend);
     drawMayo(ctx, time, OFFSET + 7.5);
@@ -97,7 +97,6 @@ function render(time) {
   drawDog(ctx, t);
 }
 
-// ---------- কন্ট্রোল ও টাইমলাইন ----------
 const controls = document.querySelector(".controls");
 const playBtn = document.getElementById("playBtn");
 const bar = document.createElement("input");
@@ -114,7 +113,7 @@ playBtn.after(bar, label);
 const format = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 function syncMusic() {
-  [[music, 0], [song, C_START]].forEach(([audio, from]) => {
+  [[music, 0], [song, C_START], [sSong, S_START]].forEach(([audio, from]) => {
     const at = current - from;
     const on = playing && at >= 0 && at < audio.duration;
     if (on && audio.paused) {
@@ -156,7 +155,6 @@ function pause() {
   syncMusic();
 }
 
-// ---------- সব লোড হলে শুরু ----------
 const ready = audio => new Promise(done => {
   if (audio.readyState >= 1) return done();
   audio.addEventListener("loadedmetadata", done);
@@ -168,12 +166,14 @@ Promise.all(
   [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage,
    dogWalkImage, dogWalk2Image, dogPeeImage].map(img => img.decode())
 )
-  .then(() => Promise.all([ready(music), ready(song)]))
+  .then(() => Promise.all([ready(music), ready(song), ready(sSong)]))
   .then(() => {
     prepareSprites();
     prepareDog();
     EXTRA = Math.max((song.duration || 5) - 5, 0);
-    TOTAL += EXTRA;
+    EXTRA2 = Math.max((sSong.duration || 12) - 12, 0);
+    S_START = OFFSET + 8 + EXTRA;
+    TOTAL += EXTRA + EXTRA2;
     bar.max = TOTAL;
     playBtn.addEventListener("click", () => (playing ? pause() : play()));
     bar.addEventListener("input", () => {
