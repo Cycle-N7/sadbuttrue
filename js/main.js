@@ -49,7 +49,8 @@ function drawWord(word, x, y, k, p) {
 }
 
 function render(time) {
-  const t = time - OFFSET; // B-এর পরের দৃশ্যগুলোর সময়
+  let t = time - OFFSET;
+  if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0); // গান শেষ হওয়া পর্যন্ত S অপেক্ষা করবে // B-এর পরের দৃশ্যগুলোর সময়
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
 
