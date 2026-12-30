@@ -82,7 +82,10 @@ function render(time) {
     }
     ctx.translate(nowX, nowY);
     ctx.scale(k, k);
+    ctx.translate(Math.sin(time * 50) * 3, Math.cos(time * 41) * 2); // কাঁপুনি
+    ctx.rotate(Math.sin(time * 43) * 0.025);
     drawBrush(ctx, 0, 0, bend);
+    drawMayo(ctx, time, OFFSET + 7.5);
     ctx.restore();
     drawWord("choice", nowX, nowY, k, phase(t, 21.5, 23));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
