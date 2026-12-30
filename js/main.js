@@ -5,7 +5,16 @@ const B_HEIGHT = 300;
 const GROUND_Y = 630;
 const DOG_START = 23;
 const OFFSET = 28.8; // C আসবে ৩১.৮ সেকেন্ডে
-const TOTAL = OFFSET + DOG_START + 11;
+const C_START = 31.8;
+const song = new Audio("assets/song.mp3");
+let EXTRA = 0; // গান অনুযায়ী C-এর বাড়তি সময়
+let TOTAL = OFFSET + DOG_START + 11;
+
+const ready = audio => new Promise(done => {
+  if (audio.readyState >= 1) return done();
+  audio.addEventListener("loadedmetadata", done);
+  audio.addEventListener("error", done);
+});
 let startTime = null;
 let frameId = null;
 let current = 0;
