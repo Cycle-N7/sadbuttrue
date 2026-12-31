@@ -35,6 +35,24 @@ const AUDIO = {
   tail: 0.5,     // নিরাপত্তা: গানের নিজের দৈর্ঘ্যের পরও এতটুকু পর্যন্ত বাজতে দেওয়া হবে
 };
 
+// ---------- পর্দার লেখা ----------
+// এখানকার লেখাগুলোই পর্দায় ওঠে, আর ভয়েসও ঠিক এই লেখাগুলোই পড়ে শোনায়।
+// লেখা বদলালে বা নতুন লেখা যোগ করলে ভয়েসও সেটাই বলবে।
+const WORDS = [
+  { text: "best",   from: 20,   to: 21.5 },   // দৃশ্যের সময় (কত সেকেন্ডে উঠবে-নামবে), রঙিন লেখার সাথে মিল রেখে
+  { text: "choice", from: 21.5, to: 23 },
+];
+
+// ---------- ভয়েসের সেটিংস ----------
+const SPEECH = {
+  enabled: true,     // false করলে ভয়েস বন্ধ
+  pitch: 1.6,        // 0.1–2; বেশি = চিকন ও মজার কণ্ঠ
+  rate: 1.05,        // কথা বলার গতি
+  laughs: 5,         // কথার পরে কতবার "হা হা" শোনাবে
+  laughPitch: 1.9,   // হাসির পিচ (আরও চিকন)
+  laughRate: 1.25,   // হাসির গতি
+};
+
 function phase(t, start, end) {
   const p = Math.min(Math.max((t - start) / (end - start), 0), 1);
   return p * p * (3 - 2 * p);
@@ -78,7 +96,7 @@ function render(time) {
   const y = mix(360, 595, shrink);
   drawLetterB(ctx, letterB, x, y, bW * k, B_HEIGHT * k, time);
   drawWind(ctx, bEndX, 360, time);
-  drawWord("best", x, y, k, phase(t, 20, 21.5));
+  drawWord(WORDS[0].text, x, y, k, phase(t, WORDS[0].from, WORDS[0].to));
 
   if (t > 3) {
     const rise = phase(t, 3, 5);
@@ -102,7 +120,7 @@ function render(time) {
     drawMayo(ctx, time, OFFSET + 7.5);
     ctx.restore();
 
-    drawWord("choice", nowX, nowY, k, phase(t, 21.5, 23));
+    drawWord(WORDS[1].text, nowX, nowY, k, phase(t, WORDS[1].from, WORDS[1].to));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
 
@@ -166,6 +184,47 @@ function syncMusic() {
   });
 }
 
+// ---------- ভয়েস: লেখা উঠলেই মজার কণ্ঠে পড়ে শোনায় ----------
+let WORD_TIME = 0;   // প্রথম লেখাটা কোন সেকেন্ডে উঠবে (গান লোড হওয়ার পর হিসাব হয়)
+
+function pickVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const en = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  return en.find(v => /natural|neural|online/i.test(v.name))
+      || en.find(v => /google/i.test(v.name))
+      || en.find(v => /zira|aria|jenny|samantha|female/i.test(v.name))
+      || en[0] || null;
+}
+
+function say(text, pitch, rate) {
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice();
+  if (v) u.voice = v;
+  u.lang = v ? v.lang : "en-US";
+  u.pitch = pitch;
+  u.rate = rate;
+  u.volume = 1;
+  speechSynthesis.speak(u);
+}
+
+function speakWords() {
+  if (!SPEECH.enabled || !("speechSynthesis" in window)) return;
+  const text = WORDS.map(w => w.text).join(" ").trim();
+  if (!text) return;
+  speechSynthesis.cancel();
+  say(text, SPEECH.pitch, SPEECH.rate);          // লেখাগুলো চিকন/মজার কণ্ঠে
+  for (let i = 0; i < SPEECH.laughs; i++) {      // তারপর হাসি: "হা হা হা..."
+    const long = i % 2 === 1;
+    say(long ? "ha ha ha ha" : "ha ha ha",
+        SPEECH.laughPitch + (i % 3) * 0.08,
+        SPEECH.laughRate + (i % 2) * 0.12);
+  }
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
+
 function show() {
   render(current);
   bar.value = current;
@@ -174,7 +233,9 @@ function show() {
 }
 
 function tick(now) {
+  const prev = current;
   current = Math.min(Math.max((now - startTime) / 1000, 0), TOTAL);
+  if (prev < WORD_TIME && current >= WORD_TIME) speakWords();
   show();
   if (current < TOTAL) frameId = requestAnimationFrame(tick);
   else pause();
@@ -193,6 +254,7 @@ function pause() {
   playing = false;
   playBtn.textContent = "▶ Play";
   cancelAnimationFrame(frameId);
+  stopSpeech();
   syncMusic();
 }
 
@@ -215,6 +277,7 @@ Promise.all(
     EXTRA2 = Math.max((sSong.duration || 12) - 12 + AUDIO.pad, 0);
     S_START = OFFSET + 8 + EXTRA;
     DOG_SONG_START = OFFSET + 20 + EXTRA + EXTRA2;
+    WORD_TIME = OFFSET + WORDS[0].from + EXTRA + EXTRA2;   // যখন প্রথম লেখা ওঠে
     PEE_END = Math.max(20 + (dogSong.duration || 0), 35.5);
     TOTAL = OFFSET + EXTRA + EXTRA2 + PEE_END + 2;
     bar.max = TOTAL;
