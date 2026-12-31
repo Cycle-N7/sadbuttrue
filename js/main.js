@@ -43,7 +43,6 @@ const WORDS = [
   { text: "best",   from: 20,   to: 21.5 },   // দৃশ্যের সময় (কত সেকেন্ডে উঠবে-নামবে), রঙিন লেখার সাথে মিল রেখে
   { text: "choice", from: 21.5, to: 23 },
 ];
-const WORD_END = WORDS[WORDS.length - 1].to;   // শেষ লেখাটা কখন পুরোপুরি উঠে যায়
 
 // ---------- ভয়েসের সেটিংস ----------
 const SPEECH = {
@@ -53,7 +52,7 @@ const SPEECH = {
   laughs: 5,         // কথার পরে কতবার "হা হা" শোনাবে
   laughPitch: 1.9,   // হাসির পিচ (আরও চিকন)
   laughRate: 1.25,   // হাসির গতি
-  gap: 5.5,          // ভয়েস শেষ হওয়ার জন্য আলাদা করে রাখা সময় (সেকেন্ড); এতক্ষণ পরে পরের গান শুরু
+  gap: 5.5,          // ভয়েস পরীর চলে যাওয়ার দৃশ্যের ওপর দিয়েই শোনা যাবে; dogsong শুরুর এত সেকেন্ড আগে ভয়েস চালু হবে
 };
 
 // ---------- সিনেমাটিক শেষের সেটিংস ----------
@@ -128,10 +127,10 @@ function render(time) {
   let t = time - OFFSET;
   if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0);
   if (t > 13) t = 13 + Math.max(t - 13 - EXTRA2, 0);
-  // ভয়েস শুরুর সাথে সাথেই লেখাগুলো উঠতে শুরু করে; লেখা ওঠা শেষ হলে বাকি ভয়েসের সময়টুকু দৃশ্য থেমে থাকে,
-  // তারপর ভয়েস শেষ হলেই পরের গান শুরু
-  const wordHold = Math.max(SPEECH.gap - (WORD_END - WORDS[0].from), 0);
-  if (t > WORD_END) t = WORD_END + Math.max(t - WORD_END - wordHold, 0);
+  // ভয়েস ("best choice" + হাসি) যতক্ষণ চলছে দৃশ্য প্রথম লেখার (t=20) জায়গায় অপেক্ষা করে;
+  // ভয়েস শেষ হলেই লেখা ওঠা শুরু ও dogsong বাজা শুরু
+  const voiceHold = voicePending ? 1e6 : VOICE_HOLD;
+  if (t > WORDS[0].from) t = WORDS[0].from + Math.max(t - WORDS[0].from - voiceHold, 0);
 
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
@@ -218,6 +217,11 @@ function tracks() {
 
 function syncMusic() {
   tracks().forEach(([audio, from]) => {
+    if (audio === dogSong && voicePending) {   // ভয়েস ("best choice" + হাসি) এখনো চলছে — dogsong পরে
+      if (!audio.paused) audio.pause();
+      audio.volume = 0;
+      return;
+    }
     const dur = audio.duration || 0;
     const at = current - from;
     // গান নিজে থেকে শেষ (ended) না হওয়া পর্যন্ত পুরোটা বাজবে
@@ -247,7 +251,22 @@ function pickVoice() {
       || en[0] || null;
 }
 
-function say(text, pitch, rate) {
+// ভয়েসের জন্য অপেক্ষা: ভয়েস ("best choice" + হাসি) যতক্ষণই লাগুক, শেষ হলেই dogsong শুরু হবে
+let BASE_DOG_START = 0;   // ভয়েসের অপেক্ষা ছাড়া dogsong-এর স্বাভাবিক শুরুর সময়
+let BASE_TOTAL = 0;
+let VOICE_HOLD = 0;       // ভয়েসের জন্য দৃশ্য কত সেকেন্ড অতিরিক্ত অপেক্ষা করল
+let voicePending = false;
+let voiceTimer = null;
+
+function applyVoiceHold(hold) {
+  VOICE_HOLD = Math.max(hold, 0);
+  DOG_SONG_START = BASE_DOG_START + VOICE_HOLD;
+  TOTAL = BASE_TOTAL + VOICE_HOLD;
+  TOTAL_T = TOTAL - OFFSET - EXTRA - EXTRA2 - VOICE_HOLD;
+  bar.max = TOTAL;
+}
+
+function makeUtterance(text, pitch, rate) {
   const u = new SpeechSynthesisUtterance(text);
   const v = pickVoice();
   if (v) u.voice = v;
@@ -255,7 +274,7 @@ function say(text, pitch, rate) {
   u.pitch = pitch;
   u.rate = rate;
   u.volume = 1;
-  speechSynthesis.speak(u);
+  return u;
 }
 
 function speakWords() {
@@ -263,16 +282,38 @@ function speakWords() {
   const text = WORDS.map(w => w.text).join(" ").trim();
   if (!text) return;
   speechSynthesis.cancel();
-  say(text, SPEECH.pitch, SPEECH.rate);          // লেখাগুলো চিকন/মজার কণ্ঠে
-  for (let i = 0; i < SPEECH.laughs; i++) {      // তারপর হাসি: "হা হা হা..."
+
+  // ভয়েস চলাকালীন দৃশ্য প্রথম লেখার জায়গায় অপেক্ষা করবে, dogsong শুরু হবে না
+  voicePending = true;
+  clearTimeout(voiceTimer);
+  voiceTimer = setTimeout(() => { if (voicePending) finishVoice(); }, 8000);  // onend না এলে নিরাপত্তা
+
+  const list = [makeUtterance(text, SPEECH.pitch, SPEECH.rate)];   // লেখাগুলো চিকন/মজার কণ্ঠে
+  for (let i = 0; i < SPEECH.laughs; i++) {                        // তারপর হাসি: "হা হা হা..."
     const long = i % 2 === 1;
-    say(long ? "ha ha ha ha" : "ha ha ha",
+    list.push(makeUtterance(long ? "ha ha ha ha" : "ha ha ha",
         SPEECH.laughPitch + (i % 3) * 0.08,
-        SPEECH.laughRate + (i % 2) * 0.12);
+        SPEECH.laughRate + (i % 2) * 0.12));
   }
+  list[list.length - 1].onend = finishVoice;   // শেষ হাসিটা শেষ হলেই
+  list.forEach(u => speechSynthesis.speak(u));
+}
+
+// ভয়েস শেষ: হাসি শেষ হওয়ার পরেই dogsong শুরু
+function finishVoice() {
+  if (!voicePending) return;
+  voicePending = false;
+  clearTimeout(voiceTimer);
+  const at = playing ? (performance.now() - startTime) / 1000 : current;
+  applyVoiceHold(at - BASE_DOG_START);   // ভয়েস দ্রুত শেষ হলে 0 → আগের মতোই BASE_DOG_START-এ গান
 }
 
 function stopSpeech() {
+  if (voicePending) {
+    voicePending = false;
+    clearTimeout(voiceTimer);
+    applyVoiceHold(0);
+  }
   if ("speechSynthesis" in window) speechSynthesis.cancel();
 }
 
@@ -294,6 +335,11 @@ function tick(now) {
 
 function play() {
   if (current >= TOTAL) current = 0;
+  if (current < WORD_TIME) {           // শুরু থেকে/ভয়েসের আগে থেকে চালালে আগের অপেক্ষার হিসাব রিসেট
+    voicePending = false;
+    clearTimeout(voiceTimer);
+    applyVoiceHold(0);
+  }
   playing = true;
   playBtn.textContent = "⏸ Pause";
   startTime = performance.now() - current * 1000;
@@ -327,13 +373,11 @@ Promise.all(
     EXTRA = Math.max((song.duration || 5) - 5 + AUDIO.pad, 0);
     EXTRA2 = Math.max((sSong.duration || 12) - 12 + AUDIO.pad, 0);
     S_START = OFFSET + 8 + EXTRA;
-    DOG_SONG_START = OFFSET + 20 + EXTRA + EXTRA2 + SPEECH.gap;   // ভয়েস শেষ হওয়ার পরেই পরের গান
-    WORD_TIME = OFFSET + WORDS[0].from + EXTRA + EXTRA2;   // গান শেষের পর ভয়েস শুরু (দৃশ্য তখন প্রথম লেখার জায়গায় থেমে থাকে)
+    BASE_DOG_START = OFFSET + 20 + EXTRA + EXTRA2;   // পরী মিলিয়ে যাওয়ার পর লেখা ওঠার জায়গা; ভয়েস শেষ হলেই dogsong
+    BASE_TOTAL = OFFSET + EXTRA + EXTRA2 + 20 + (dogSong.duration || 0) + 2;   // dogsong পুরোটা + ২ সেকেন্ড
+    WORD_TIME = OFFSET + WORDS[0].from + EXTRA + EXTRA2 - SPEECH.gap;   // ভয়েস শুরু পরীর চলে যাওয়ার দৃশ্যের ওপর, dogsong-এর আগে
     PEE_END = DOG_START + 5.5 + ENDING.peeLength;   // কুকুর কখন প্রশ্রাব করা শেষ করবে (আগে 20 + গানের দৈর্ঘ্য ছিল)
-    // TOTAL কুকুরের গানের শেষের সাথে বাঁধা: গান পুরোটা (লেজসহ) চলবে, তারপর ২ সেকেন্ড
-    TOTAL = OFFSET + EXTRA + EXTRA2 + SPEECH.gap + 20 + (dogSong.duration || 0) + 2;
-    TOTAL_T = TOTAL - OFFSET - EXTRA - EXTRA2 - Math.max(SPEECH.gap - (WORD_END - WORDS[0].from), 0);
-    bar.max = TOTAL;
+    applyVoiceHold(0);   // DOG_SONG_START, TOTAL, TOTAL_T, bar.max সব সেট (ভয়েসের অপেক্ষা ০ ধরে)
     playBtn.addEventListener("click", () => (playing ? pause() : play()));
     let resumeAfterScrub = false;
     bar.addEventListener("input", () => {
@@ -343,6 +387,11 @@ Promise.all(
         resumeAfterScrub = true;
       }
       current = Number(bar.value);
+      if (current < WORD_TIME) {
+        voicePending = false;
+        clearTimeout(voiceTimer);
+        applyVoiceHold(0);
+      }
       show();
     });
     bar.addEventListener("change", () => {
