@@ -288,10 +288,19 @@ Promise.all(
     TOTAL = OFFSET + EXTRA + EXTRA2 + SPEECH.gap + PEE_END + 2;
     bar.max = TOTAL;
     playBtn.addEventListener("click", () => (playing ? pause() : play()));
+    let resumeAfterScrub = false;
     bar.addEventListener("input", () => {
-      pause();
+      // স্লাইডার টানার সময় থেমে যায়, কিন্তু ছেড়ে দিলে নিজে থেকেই আবার চালু হবে
+      if (playing) {
+        pause();
+        resumeAfterScrub = true;
+      }
       current = Number(bar.value);
       show();
+    });
+    bar.addEventListener("change", () => {
+      if (resumeAfterScrub && current < TOTAL) play();
+      resumeAfterScrub = false;
     });
     show();
   })
