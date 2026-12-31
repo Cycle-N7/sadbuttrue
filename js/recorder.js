@@ -80,6 +80,8 @@
 
     window.__exporting = true;
     pause();                       // প্রিভিউ চললে থামাও
+    voicePending = false;          // ভয়েস ছাড়া (রেকর্ডিংয়ে ভয়েস আসে না) স্বাভাবিক টাইমলাইন
+    applyVoiceHold(0);
     bar.disabled = true;
     dlBtn.disabled = true;
     dlBtn.textContent = "⏳ রেকর্ড হচ্ছে… 0%";
