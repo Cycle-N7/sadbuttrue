@@ -30,8 +30,9 @@ const dogSong = new Audio("assets/dogsong.mp3");
 // গানের শুরু ও শেষ স্মুথ করতে চাইলে শুধু এই মানগুলো বদলাও (সেকেন্ডে)
 const AUDIO = {
   fadeIn: 0.8,   // গান শুরুর পর কত সময় ধরে আওয়াজ ধীরে ধীরে বাড়বে
-  fadeOut: 2.5,  // গান শেষ হওয়ার আগে কত সময় ধরে আওয়াজ ধীরে ধীরে কমে শূন্য হবে
-  tail: 1.0,     // গানের নিজের দৈর্ঘ্যের পরও নিরাপত্তার জন্য অতিরিক্ত কত সময় বাজতে দেওয়া হবে
+  fadeOut: 0.4,  // গানের একেবারে শেষের ছোট ফেড — শেষের শব্দগুলো যেন পুরোপুরি শোনা যায়
+  pad: 1.5,      // গান পুরোটা শেষ হওয়ার পর টাইমলাইনে নীরব বিরতি; এর পরেই পরের গান/দৃশ্য শুরু
+  tail: 0.5,     // নিরাপত্তা: গানের নিজের দৈর্ঘ্যের পরও এতটুকু পর্যন্ত বাজতে দেওয়া হবে
 };
 
 function phase(t, start, end) {
@@ -210,8 +211,8 @@ Promise.all(
   .then(() => {
     prepareSprites();
     prepareDog();
-    EXTRA = Math.max((song.duration || 5) - 5, 0);
-    EXTRA2 = Math.max((sSong.duration || 12) - 12, 0);
+    EXTRA = Math.max((song.duration || 5) - 5 + AUDIO.pad, 0);
+    EXTRA2 = Math.max((sSong.duration || 12) - 12 + AUDIO.pad, 0);
     S_START = OFFSET + 8 + EXTRA;
     DOG_SONG_START = OFFSET + 20 + EXTRA + EXTRA2;
     PEE_END = Math.max(20 + (dogSong.duration || 0), 35.5);
