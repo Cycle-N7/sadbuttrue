@@ -59,7 +59,7 @@ const SPEECH = {
 const ENDING = {
   peeLength: 9,                     // কুকুর কত সেকেন্ড প্রশ্রাব করবে (আগে গানের পুরো দৈর্ঘ্য ধরে চলত)
   fadeOut: 4.5,                     // প্রশ্রাব শেষ হওয়ার পর কত সেকেন্ডে সব কিছু আস্তে আস্তে কালো হয়ে অদৃশ্য হবে
-  textRise: 2.5,                    // "to be continue" কত সেকেন্ড ধরে উঠে আসবে
+  textRise: 5,                      // "to be continue" শেষের ৫ সেকেন্ড ধরে উঠে আসবে
   text: "to be continue",           // শেষে যে লেখাটা উঠবে
 };
 
@@ -96,13 +96,12 @@ function drawEnding(ctx, t) {
   ctx.fillStyle = `rgba(0, 0, 0, ${black})`;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
-  const riseStart = PEE_END + ENDING.fadeOut - 0.4;
-  const p = phase(t, riseStart, riseStart + ENDING.textRise);
+  // শেষের দৃশ্য পেছানো: "to be continue" গানের একদম শেষের ৫ সেকেন্ডে veu এবং শেষ পর্যন্ত থাকে
+  const riseStart = TOTAL_T - ENDING.textRise;
+  const p = phase(t, riseStart, TOTAL_T);
   if (p > 0) {
     const since = t - riseStart;
-    // একদম শেষের দিকে লেখাটা আস্তে করে মিলিয়ে গিয়ে কালোয় শেষ হবে
-    const out = phase(t, TOTAL_T - 1.5, TOTAL_T);
-    ctx.globalAlpha = p * (1 - out);
+    ctx.globalAlpha = p;
     ctx.translate(
       ctx.canvas.width / 2,
       375 + 90 * (1 - p) + Math.sin(since * 1.5) * 4
