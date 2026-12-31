@@ -42,6 +42,7 @@ const WORDS = [
   { text: "best",   from: 20,   to: 21.5 },   // দৃশ্যের সময় (কত সেকেন্ডে উঠবে-নামবে), রঙিন লেখার সাথে মিল রেখে
   { text: "choice", from: 21.5, to: 23 },
 ];
+const WORD_END = WORDS[WORDS.length - 1].to;   // শেষ লেখাটা কখন পুরোপুরি উঠে যায়
 
 // ---------- ভয়েসের সেটিংস ----------
 const SPEECH = {
@@ -51,6 +52,7 @@ const SPEECH = {
   laughs: 5,         // কথার পরে কতবার "হা হা" শোনাবে
   laughPitch: 1.9,   // হাসির পিচ (আরও চিকন)
   laughRate: 1.25,   // হাসির গতি
+  gap: 5.5,          // ভয়েস শেষ হওয়ার জন্য আলাদা করে রাখা সময় (সেকেন্ড); এতক্ষণ পরে পরের গান শুরু
 };
 
 function phase(t, start, end) {
@@ -82,6 +84,10 @@ function render(time) {
   let t = time - OFFSET;
   if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0);
   if (t > 13) t = 13 + Math.max(t - 13 - EXTRA2, 0);
+  // ভয়েস শুরুর সাথে সাথেই লেখাগুলো উঠতে শুরু করে; লেখা ওঠা শেষ হলে বাকি ভয়েসের সময়টুকু দৃশ্য থেমে থাকে,
+  // তারপর ভয়েস শেষ হলেই পরের গান শুরু
+  const wordHold = Math.max(SPEECH.gap - (WORD_END - WORDS[0].from), 0);
+  if (t > WORD_END) t = WORD_END + Math.max(t - WORD_END - wordHold, 0);
 
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
@@ -276,10 +282,10 @@ Promise.all(
     EXTRA = Math.max((song.duration || 5) - 5 + AUDIO.pad, 0);
     EXTRA2 = Math.max((sSong.duration || 12) - 12 + AUDIO.pad, 0);
     S_START = OFFSET + 8 + EXTRA;
-    DOG_SONG_START = OFFSET + 20 + EXTRA + EXTRA2;
-    WORD_TIME = OFFSET + WORDS[0].from + EXTRA + EXTRA2;   // যখন প্রথম লেখা ওঠে
+    DOG_SONG_START = OFFSET + 20 + EXTRA + EXTRA2 + SPEECH.gap;   // ভয়েস শেষ হওয়ার পরেই পরের গান
+    WORD_TIME = OFFSET + WORDS[0].from + EXTRA + EXTRA2;   // গান শেষের পর ভয়েস শুরু (দৃশ্য তখন প্রথম লেখার জায়গায় থেমে থাকে)
     PEE_END = Math.max(20 + (dogSong.duration || 0), 35.5);
-    TOTAL = OFFSET + EXTRA + EXTRA2 + PEE_END + 2;
+    TOTAL = OFFSET + EXTRA + EXTRA2 + SPEECH.gap + PEE_END + 2;
     bar.max = TOTAL;
     playBtn.addEventListener("click", () => (playing ? pause() : play()));
     bar.addEventListener("input", () => {
