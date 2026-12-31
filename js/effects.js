@@ -324,8 +324,8 @@ function drawDog(ctx, t) {
     const step = Math.floor((t - DOG_START) / 0.25) % 2;
     img = step === 0 ? dogWalk : dogWalk2;
     h = 200;
-    bob = Math.abs(Math.sin(t * Math.PI * 2)) * 35; // লাফ
-    tilt = Math.sin(t * Math.PI * 2) * 0.18;        // হেলেদুলে নাচ
+    bob = Math.abs(Math.sin(t * Math.PI * 2)) * 8;  // হালকা লাফ (আগে 35 ছিল)
+    tilt = Math.sin(t * Math.PI * 2) * 0.04;        // হালকা দোল (আগে 0.18 ছিল)
   } else if (t >= peeStart && t < PEE_END) {
     img = dogPee;
     h = PEE_H;
