@@ -13,6 +13,7 @@ let DOG_SONG_START = OFFSET + 20;
 let PEE_END = 35.5;
 let NOW = 0;
 let TOTAL = OFFSET + PEE_END + 2;
+let TOTAL_T = 0;   // ভিডিওর একদম শেষের দৃশ্যের সময় (mapped t)
 
 let startTime = null;
 let frameId = null;
@@ -55,6 +56,14 @@ const SPEECH = {
   gap: 5.5,          // ভয়েস শেষ হওয়ার জন্য আলাদা করে রাখা সময় (সেকেন্ড); এতক্ষণ পরে পরের গান শুরু
 };
 
+// ---------- সিনেমাটিক শেষের সেটিংস ----------
+const ENDING = {
+  peeLength: 9,                     // কুকুর কত সেকেন্ড প্রশ্রাব করবে (আগে গানের পুরো দৈর্ঘ্য ধরে চলত)
+  fadeOut: 4.5,                     // প্রশ্রাব শেষ হওয়ার পর কত সেকেন্ডে সব কিছু আস্তে আস্তে কালো হয়ে অদৃশ্য হবে
+  textRise: 2.5,                    // "to be continue" কত সেকেন্ড ধরে উঠে আসবে
+  text: "to be continue",           // শেষে যে লেখাটা উঠবে
+};
+
 function phase(t, start, end) {
   const p = Math.min(Math.max((t - start) / (end - start), 0), 1);
   return p * p * (3 - 2 * p);
@@ -76,6 +85,41 @@ function drawWord(word, x, y, k, p) {
   ctx.strokeText(word, 0, 0);
   ctx.fillStyle = "#fff6d5";
   ctx.fillText(word, 0, 0);
+  ctx.restore();
+}
+
+// সিনেমাটিক শেষ: প্রশ্রাব শেষ হলে সব কিছু ধীরে ধীরে কালো হয়ে অদৃশ্য হয়,
+// তারপর কালোর ওপর "to be continue" উঠে আসে (dogsong তখনো চলতে থাকে)
+function drawEnding(ctx, t) {
+  if (t <= PEE_END) return;
+  const black = phase(t, PEE_END, PEE_END + ENDING.fadeOut);
+  ctx.save();
+  ctx.fillStyle = `rgba(0, 0, 0, ${black})`;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
+  const riseStart = PEE_END + ENDING.fadeOut - 0.4;
+  const p = phase(t, riseStart, riseStart + ENDING.textRise);
+  if (p > 0) {
+    const since = t - riseStart;
+    // একদম শেষের দিকে লেখাটা আস্তে করে মিলিয়ে গিয়ে কালোয় শেষ হবে
+    const out = phase(t, TOTAL_T - 1.5, TOTAL_T);
+    ctx.globalAlpha = p * (1 - out);
+    ctx.translate(
+      ctx.canvas.width / 2,
+      375 + 90 * (1 - p) + Math.sin(since * 1.5) * 4
+    );
+    ctx.font = "bold 58px 'Comic Sans MS', cursive";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 8;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(59, 42, 26, 0.9)";
+    ctx.strokeText(ENDING.text, 0, 0);
+    ctx.shadowColor = "rgba(255, 220, 130, 0.55)";
+    ctx.shadowBlur = 18 + 8 * Math.sin(since * 1.8);
+    ctx.fillStyle = "#fff6d5";
+    ctx.fillText(ENDING.text, 0, 0);
+  }
   ctx.restore();
 }
 
@@ -133,6 +177,7 @@ function render(time) {
   ctx.globalAlpha = 1;
   drawFairyScene(ctx, t);
   drawDog(ctx, t);
+  drawEnding(ctx, t);
 }
 
 const controls = document.querySelector(".controls");
@@ -284,8 +329,10 @@ Promise.all(
     S_START = OFFSET + 8 + EXTRA;
     DOG_SONG_START = OFFSET + 20 + EXTRA + EXTRA2 + SPEECH.gap;   // ভয়েস শেষ হওয়ার পরেই পরের গান
     WORD_TIME = OFFSET + WORDS[0].from + EXTRA + EXTRA2;   // গান শেষের পর ভয়েস শুরু (দৃশ্য তখন প্রথম লেখার জায়গায় থেমে থাকে)
-    PEE_END = Math.max(20 + (dogSong.duration || 0), 35.5);
-    TOTAL = OFFSET + EXTRA + EXTRA2 + SPEECH.gap + PEE_END + 2;
+    PEE_END = DOG_START + 5.5 + ENDING.peeLength;   // কুকুর কখন প্রশ্রাব করা শেষ করবে (আগে 20 + গানের দৈর্ঘ্য ছিল)
+    // TOTAL কুকুরের গানের শেষের সাথে বাঁধা: গান পুরোটা (লেজসহ) চলবে, তারপর ২ সেকেন্ড
+    TOTAL = OFFSET + EXTRA + EXTRA2 + SPEECH.gap + 20 + (dogSong.duration || 0) + 2;
+    TOTAL_T = TOTAL - OFFSET - EXTRA - EXTRA2 - Math.max(SPEECH.gap - (WORD_END - WORDS[0].from), 0);
     bar.max = TOTAL;
     playBtn.addEventListener("click", () => (playing ? pause() : play()));
     let resumeAfterScrub = false;
