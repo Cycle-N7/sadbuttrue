@@ -26,6 +26,14 @@ const song = new Audio("assets/csong.mp3");
 const sSong = new Audio("assets/ssong.mp3");
 const dogSong = new Audio("assets/dogsong.mp3");
 
+// ---------- গানের সেটিংস ----------
+// গানের শুরু ও শেষ স্মুথ করতে চাইলে শুধু এই মানগুলো বদলাও (সেকেন্ডে)
+const AUDIO = {
+  fadeIn: 0.8,   // গান শুরুর পর কত সময় ধরে আওয়াজ ধীরে ধীরে বাড়বে
+  fadeOut: 2.5,  // গান শেষ হওয়ার আগে কত সময় ধরে আওয়াজ ধীরে ধীরে কমে শূন্য হবে
+  tail: 1.0,     // গানের নিজের দৈর্ঘ্যের পরও নিরাপত্তার জন্য অতিরিক্ত কত সময় বাজতে দেওয়া হবে
+};
+
 function phase(t, start, end) {
   const p = Math.min(Math.max((t - start) / (end - start), 0), 1);
   return p * p * (3 - 2 * p);
@@ -117,18 +125,44 @@ playBtn.after(bar, label);
 
 const format = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+function smooth(p) {
+  p = Math.min(Math.max(p, 0), 1);
+  return p * p * (3 - 2 * p);
+}
+
+// গানের ভেতরে এখনকার অবস্থান (at) আর মোট দৈর্ঘ্য (dur) অনুযায়ী ভলিউম
+function trackVolume(at, dur) {
+  const fadeIn = Math.min(AUDIO.fadeIn, dur / 3);
+  const fadeOut = Math.min(AUDIO.fadeOut, dur / 3);
+  let v = 1;
+  if (at < fadeIn) v = Math.min(v, smooth(at / fadeIn));
+  const left = dur - at;                       // গান শেষ হতে আর কত বাকি
+  if (left < fadeOut) v = Math.min(v, smooth(left / fadeOut));
+  return v;
+}
+
+// কোন গান কখন শুরু: [অডিও, টাইমলাইনে শুরুর সময়]
+function tracks() {
+  return [[music, 0], [song, C_START], [sSong, S_START], [dogSong, DOG_SONG_START]];
+}
+
 function syncMusic() {
-  [[music, 0], [song, C_START], [sSong, S_START], [dogSong, DOG_SONG_START]]
-    .forEach(([audio, from]) => {
-      const at = current - from;
-      const on = playing && at >= 0 && at < audio.duration;
-      if (on && audio.paused) {
-        audio.currentTime = at;
+  tracks().forEach(([audio, from]) => {
+    const dur = audio.duration || 0;
+    const at = current - from;
+    // গান নিজে থেকে শেষ (ended) না হওয়া পর্যন্ত পুরোটা বাজবে
+    const on = playing && at >= 0 && !audio.ended && at < dur + AUDIO.tail;
+    if (on) {
+      if (audio.paused) {
+        audio.currentTime = Math.max(at, 0);
         audio.play().catch(() => {});
-      } else if (!on) {
-        audio.pause();
       }
-    });
+      audio.volume = trackVolume(at, dur);
+    } else {
+      if (!audio.paused) audio.pause();
+      audio.volume = 0;
+    }
+  });
 }
 
 function show() {
