@@ -108,7 +108,7 @@ function render(time) {
   const y = mix(360, 595, shrink);
   drawLetterB(ctx, letterB, x, y, bW * k, B_HEIGHT * k, time);
   drawWind(ctx, bEndX, 360, time);
-  drawWord("best", x, y, k, phase(t, 20, 21));
+  drawWord("বোকা", x, y, k, phase(t, 20, 21));
 
   if (t > 3) {
     const rise = phase(t, 3, 5);
@@ -132,7 +132,7 @@ function render(time) {
     drawMayo(ctx, time, OFFSET + 7.5);
     ctx.restore();
 
-    drawWord("choice", nowX, nowY, k, phase(t, 21, 22));
+    drawWord("চোদা", nowX, nowY, k, phase(t, 21, 22));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
 
