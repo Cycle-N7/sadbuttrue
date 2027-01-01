@@ -27,7 +27,7 @@ const bcAudio = new Audio("assets/bc.mp3");
 // ---------- গান ও শেষের সেটিংস ----------
 const AUDIO = { fadeIn: 0.8, fadeOut: 0.4, pad: 1.5 };
 const ENDING = {
-  peeLength: 15,   // পুরো dogsong শোনাতে চাইলে 34 দিন
+  peeLength: 18,   // পুরো dogsong শোনাতে চাইলে 34 দিন
   fade: 3,        // সিনেমাটিকভাবে কালো হওয়ার সময়
   black: 5,       // কালো স্ক্রিন
   text: "To be continued",
