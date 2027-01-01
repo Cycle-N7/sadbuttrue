@@ -276,13 +276,16 @@ function drawFairyScene(ctx, t) {
   }
   ctx.restore();
 
-  if (hold === 0) drawS();
-  if (t <= 13) return;
+  if (t <= 13) {
+    drawS();
+    return;
+  }
 
   drawTrail(ctx, t, alpha);
   const order = [0, 1, 2, 3, 2, 1];
   const frame = order[Math.floor(t / 0.1) % order.length];
   drawFairy(ctx, fairyFrames[frame], f, alpha, hold, hold > 0 ? drawS : null);
+  if (hold === 0) drawS(); // আসার সময় পরী S-এর পেছনে
 
   // পরীর গায়ে চিকমিক
   ctx.save();
@@ -369,6 +372,55 @@ function drawPee(ctx, t, start, end, ox, oy) {
   ctx.restore();
 }
 
+// বসা কুকুরের চোখের পলক, জিহবা আর শ্বাস (মাপগুলো dogsit.png অনুযায়ী)
+const dogCanvas = document.createElement("canvas");
+const EYES = [[654, 193, 47, 58], [793, 173, 31, 44]]; // x, y, চওড়া, উঁচু
+const TONGUE = [[752, 392], [795, 388], [840, 386], [860, 425], [863, 458], [840, 478], [800, 474], [778, 432]];
+
+function livingDog(time) {
+  const c = dogCanvas;
+  c.width = dogSit.width;
+  c.height = dogSit.height;
+  const g = c.getContext("2d");
+  g.drawImage(dogSit, 0, 0);
+
+  // হাঁপানোর সাথে জিহবা লম্বা-ছোট
+  const pant = (Math.sin(time * 11) + 1) / 2;
+  g.save();
+  g.translate(810, 390);
+  g.scale(1, 1 + 0.22 * pant);
+  g.translate(-810, -390);
+  g.beginPath();
+  TONGUE.forEach(([x, y]) => g.lineTo(x, y));
+  g.closePath();
+  g.clip();
+  g.drawImage(dogSit, 0, 0);
+  g.restore();
+
+  // প্রতি ৩ সেকেন্ডে চোখের পলক
+  const q = time % 3;
+  const shut = q < 0.25 ? Math.sin((q / 0.25) * Math.PI) : 0;
+  if (shut > 0.05) {
+    EYES.forEach(([x, y, rx, ry]) => {
+      const lid = y - ry + 2 * ry * shut;
+      g.save();
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, -0.1, 0, Math.PI * 2);
+      g.clip();
+      g.fillStyle = "#d38033";
+      g.fillRect(x - rx, y - ry - 5, 2 * rx, lid - y + ry + 5);
+      g.strokeStyle = "#4a1d0a";
+      g.lineWidth = 9;
+      g.beginPath();
+      g.moveTo(x - rx, lid - 8);
+      g.quadraticCurveTo(x, lid + 10, x + rx, lid - 8);
+      g.stroke();
+      g.restore();
+    });
+  }
+  return c;
+}
+
 function drawDog(ctx, t) {
   const walkEnd = DOG_START + 5;
   const peeStart = walkEnd + 0.5;
@@ -395,6 +447,10 @@ function drawDog(ctx, t) {
   ctx.save();
   ctx.translate(x, 640 - bob);
   ctx.rotate(tilt);
+  if (img === dogSit) {
+    img = livingDog(NOW);
+    ctx.scale(1, 1 + 0.015 * Math.sin(NOW * 5)); // শ্বাস-প্রশ্বাস
+  }
   drawSprite(ctx, img, 0, -h / 2, h, 1, flip, 0);
   ctx.restore();
 
