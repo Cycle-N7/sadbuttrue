@@ -51,7 +51,7 @@ function drawWord(word, x, y, k, p) {
   ctx.globalAlpha = p;
   ctx.translate(x, y + (195 + 30 * (1 - p)) * k);
   ctx.scale(k, k);
-  ctx.font = "bold 64px 'Comic Sans MS', cursive";
+  ctx.font = "bold 64px 'Hind Siliguri', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 8;
