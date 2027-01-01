@@ -187,24 +187,81 @@ function drawRays(ctx, x, y, size, alpha) {
   ctx.restore();
 }
 
+// ---------- পরী দুই হাতে S ধরবে ----------
+// fairy ছবির (476×476) ভেতরে দুই হাতের সীমানা, কাঁধ আর কতটা ঘুরবে
+const FAIRY_H = 300;
+const ARMS = [
+  { shoulder: [200, 215], turn: -50,
+    poly: [[198,202],[165,222],[142,235],[135,250],[137,259],[126,265],[123,272],[108,285],[112,294],[125,292],[141,283],[156,287],[167,281],[180,278],[192,262],[211,240],[213,224]] },
+  { shoulder: [288, 220], turn: 53,
+    poly: [[286,204],[320,220],[346,235],[355,250],[362,262],[372,265],[380,275],[369,281],[355,276],[344,281],[333,273],[319,270],[301,253],[283,234],[281,216]] },
+];
+
+function tracePoly(ctx, poly) {
+  poly.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+}
+
+// hold: 0 = হাত ছড়ানো, 1 = সামনে S ধরা। carried হলো হাতের পেছনে আঁকার ফাংশন
+function drawFairy(ctx, img, f, alpha, hold, carried) {
+  const k = (FAIRY_H * f.scale) / 476;
+  const toFrame = () => {
+    ctx.translate(f.x, f.y);
+    ctx.scale(k, k);
+    ctx.translate(-238, -238);
+  };
+
+  // হাত বাদে পরীর শরীর
+  ctx.save();
+  toFrame();
+  ctx.globalAlpha = alpha;
+  ctx.shadowColor = "#fff6a0";
+  ctx.shadowBlur = 25 + 18 * Math.sin(NOW * 12);
+  ARMS.forEach(arm => {
+    ctx.beginPath();
+    ctx.rect(-50, -50, 576, 576);
+    tracePoly(ctx, arm.poly);
+    ctx.clip("evenodd");
+  });
+  ctx.drawImage(img, 0, 0, 476, 476);
+  ctx.restore();
+
+  if (carried) carried();
+
+  // হাত দুটো সবার সামনে
+  ARMS.forEach(({ shoulder: [sx, sy], turn, poly }) => {
+    ctx.save();
+    toFrame();
+    ctx.globalAlpha = alpha;
+    ctx.translate(sx, sy);
+    ctx.rotate((turn * hold * Math.PI) / 180);
+    ctx.translate(-sx, -sy);
+    ctx.beginPath();
+    tracePoly(ctx, poly);
+    ctx.clip();
+    ctx.drawImage(img, 0, 0, 476, 476);
+    ctx.restore();
+  });
+}
+
 function drawFairyScene(ctx, t) {
   if (t < 8 || t >= 20) return;
   const f = fairyPos(t);
   const alpha = 1 - phase(t, 18, 20);
-  const appear = phase(t, 8, 10);
+  const hold = phase(t, 15, 15.5);
+  const k = (FAIRY_H * f.scale) / 476;
 
-  let sx = S_POS.x, sy = S_POS.y + Math.sin(NOW * 2) * 10;
-  if (t >= 15) {
-    const g = phase(t, 15, 15.4);
-    sx += (f.x - sx) * g;
-    sy += (f.y + 100 * f.scale - sy) * g;
-  }
-  const sAlpha = t < 15 ? appear : alpha;
-  const beat = 1 + 0.06 * Math.sin(NOW * 6);
+  // S নিজের জায়গা থেকে পরীর বুকের সামনে চলে আসে
+  const sx = mix(S_POS.x, f.x + (248 - 238) * k, hold);
+  const sy = mix(S_POS.y + Math.sin(NOW * 2) * 10, f.y + (305 - 238) * k, hold);
+  const sh = mix(240 * (1 + 0.06 * Math.sin(NOW * 6)), 170 * k, hold);
+  const sAlpha = t < 15 ? phase(t, 8, 10) : alpha;
 
-  drawRays(ctx, sx, sy, f.scale, sAlpha);
-  drawSprite(ctx, sSprite, sx, sy, 240 * f.scale * beat, sAlpha, false,
-             30 + 20 * Math.sin(NOW * 9));
+  const drawS = () =>
+    drawSprite(ctx, sSprite, sx, sy, sh, sAlpha, false,
+               (30 + 20 * Math.sin(NOW * 9)) * (1 - 0.6 * hold));
+
+  drawRays(ctx, sx, sy, f.scale * (1 - 0.35 * hold), sAlpha);
 
   // S-এর চারপাশে ঘুরন্ত তারা
   ctx.save();
@@ -219,25 +276,25 @@ function drawFairyScene(ctx, t) {
   }
   ctx.restore();
 
-  if (t > 13) {
-    drawTrail(ctx, t, alpha);
-    const order = [0, 1, 2, 3, 2, 1];
-    const frame = order[Math.floor(t / 0.1) % order.length];
-    drawSprite(ctx, fairyFrames[frame], f.x, f.y, 255 * f.scale, alpha, false,
-               25 + 18 * Math.sin(NOW * 12));
+  if (hold === 0) drawS();
+  if (t <= 13) return;
 
-    // পরীর গায়ে চিকমিক
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    for (let i = 0; i < 16; i++) {
-      star(ctx,
-        f.x + (rand(i) - 0.5) * 230 * f.scale,
-        f.y + (rand(i + 30) - 0.5) * 240 * f.scale,
-        16 * f.scale * Math.sin(NOW * 7 + i * 2.3),
-        "#ffffff");
-    }
-    ctx.restore();
+  drawTrail(ctx, t, alpha);
+  const order = [0, 1, 2, 3, 2, 1];
+  const frame = order[Math.floor(t / 0.1) % order.length];
+  drawFairy(ctx, fairyFrames[frame], f, alpha, hold, hold > 0 ? drawS : null);
+
+  // পরীর গায়ে চিকমিক
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < 16; i++) {
+    star(ctx,
+      f.x + (rand(i) - 0.5) * 250 * f.scale,
+      f.y + (rand(i + 30) - 0.5) * 260 * f.scale,
+      16 * f.scale * Math.sin(NOW * 7 + i * 2.3),
+      "#ffffff");
   }
+  ctx.restore();
 }
 
 // ---------- পাথর ও কুকুর ----------
