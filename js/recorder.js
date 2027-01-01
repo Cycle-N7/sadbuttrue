@@ -27,42 +27,22 @@
     return null;
   }
 
-  function b64ToArrayBuffer(b64) {
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return bytes.buffer;
-  }
-
-  // টাইমলাইনের সাথে মিলিয়ে গানগুলো Web Audio-তে সাজানো (রেকর্ডিংয়ের শব্দ এই স্ট্রিম থেকেই আসে)
-  function scheduleSongs(actx, dest, t0, buffers) {
-    const list = [
-      [buffers.b, 0],
-      [buffers.c, C_START],
-      [buffers.s, S_START],
-      [buffers.d, DOG_SONG_START],
-    ];
-    list.forEach(([buf, from]) => {
-      if (!buf) return;
-      const dur = buf.duration;
-      const fi = Math.min(AUDIO.fadeIn, dur / 3);
-      const fo = Math.min(AUDIO.fadeOut, dur / 3);
-      const s = t0 + from;
-
+  // টাইমলাইনের সাথে মিলিয়ে গানগুলো Web Audio-তে সাজানো
+  function scheduleSongs(actx, dest, t0, list) {
+    list.forEach(({ buf, from, end, fadeIn, fadeOut }) => {
+      const s = t0 + from, e = t0 + end, len = end - from;
       const src = actx.createBufferSource();
       src.buffer = buf;
-
       const g = actx.createGain();
       g.gain.setValueAtTime(0, s);
-      g.gain.linearRampToValueAtTime(1, s + fi);          // ধীরে জোরে
-      g.gain.setValueAtTime(1, s + dur - fo);
-      g.gain.linearRampToValueAtTime(0, s + dur);         // শেষে ধীরে নিঃশব্দ
-
+      g.gain.linearRampToValueAtTime(1, s + Math.min(fadeIn, len / 3));
+      g.gain.setValueAtTime(1, e - Math.min(fadeOut, len / 3));
+      g.gain.linearRampToValueAtTime(0, e);
       src.connect(g);
-      g.connect(dest);                 // রেকর্ডিংয়ে যাবে
-      g.connect(actx.destination);     // রেকর্ডিংয়ের সময় স্পিকারেও শোনা যাবে
+      g.connect(dest);
+      g.connect(actx.destination);
       src.start(s);
-      src.stop(s + dur + 0.05);
+      src.stop(e + 0.05);
     });
   }
 
@@ -73,15 +53,8 @@
       alert("এই ব্রাউজারে ভিডিও রেকর্ড করা যাচ্ছে না। Chrome বা Edge-এর নতুন ভার্সন ব্যবহার করো।");
       return;
     }
-    if (typeof SONG_DATA === "undefined") {
-      alert("js/songs.js ফাইলটা পাওয়া যাচ্ছে না, তাই শব্দসহ রেকর্ড করা যাবে না।");
-      return;
-    }
-
     window.__exporting = true;
     pause();                       // প্রিভিউ চললে থামাও
-    voicePending = false;          // ভয়েস ছাড়া (রেকর্ডিংয়ে ভয়েস আসে না) স্বাভাবিক টাইমলাইন
-    applyVoiceHold(0);
     bar.disabled = true;
     dlBtn.disabled = true;
     dlBtn.textContent = "⏳ রেকর্ড হচ্ছে… 0%";
@@ -90,14 +63,15 @@
     const actx = new (window.AudioContext || window.webkitAudioContext)();
     await actx.resume();
 
-    const buffers = {};
-    for (const k of ["b", "c", "s", "d"]) {
-      buffers[k] = await actx.decodeAudioData(b64ToArrayBuffer(SONG_DATA[k]));
-    }
+    // mp3 ফাইলগুলো সরাসরি assets থেকে পড়া হয় (songs.js আর লাগে না)
+    const list = await Promise.all(tracks().map(async tr => {
+      const data = await (await fetch(tr.audio.src)).arrayBuffer();
+      return { ...tr, buf: await actx.decodeAudioData(data) };
+    }));
 
     const dest = actx.createMediaStreamDestination();
     const t0 = actx.currentTime + 0.25;
-    scheduleSongs(actx, dest, t0, buffers);
+    scheduleSongs(actx, dest, t0, list);
 
     const stream = canvas.captureStream(30);
     dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
