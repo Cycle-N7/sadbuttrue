@@ -9,8 +9,7 @@ let EXTRA = 0;
 let EXTRA2 = 0;
 let S_START = OFFSET + 8;
 let NOW = 0;
-let TOTAL = 0;
-let TOTAL_T = 0;
+let TOTAL = 180;
 
 let startTime = null;
 let frameId = null;
@@ -25,45 +24,20 @@ const sSong = new Audio("assets/ssong.mp3");
 const dogSong = new Audio("assets/dogsong.mp3");
 const bcAudio = new Audio("assets/bc.mp3");
 
-// ---------- গানের সেটিংস ----------
-const AUDIO = {
-  fadeIn: 0.8,
-  fadeOut: 0.4,
-  pad: 1.5,
-  tail: 0.5,
-};
-
-// ---------- পর্দার লেখা ----------
-const WORDS = [
-  { text: "best",   from: 20,   to: 21.5 },
-  { text: "choice", from: 21.5, to: 23 },
-];
-
-// ---------- ভয়েসের সেটিংস ----------
-const SPEECH = {
-  enabled: false,
-  pitch: 1.6,
-  rate: 1.05,
-  laughs: 5,
-  laughPitch: 1.9,
-  laughRate: 1.25,
-  gap: 5.5,
-};
-
-// ---------- সিনেমাটিক শেষের সেটিংস ----------
+// ---------- গান ও শেষের সেটিংস ----------
+const AUDIO = { fadeIn: 0.8, fadeOut: 0.4, pad: 1.5 };
 const ENDING = {
-  peeLength: 9,
-  fadeOut: 4.5,
-  textRise: 5,
-  text: "to be continue",
+  peeLength: 9,   // পুরো dogsong শোনাতে চাইলে 34 দিন
+  fade: 3,        // সিনেমাটিকভাবে কালো হওয়ার সময়
+  black: 5,       // কালো স্ক্রিন
+  text: "To be continued",
 };
 
-// কুকুরের ডাইনামিক টাইমিং — bc.mp3 শেষ হলে সেট হবে
-let DOG_START = 0;
-let DOG_SONG_START = 0;
-let PEE_END = 0;
-let dogStarted = false;
-let bcAudioStarted = false;
+// সব সময় আগে থেকে হিসাব করা হয়, তাই টাইমলাইন টানলে বা রেকর্ড করলে ঠিক থাকে
+let BC_START = 0;
+let DOG_START = 1000;
+let DOG_SONG_START = 1000;
+let PEE_END = 1000;
 
 function phase(t, start, end) {
   const p = Math.min(Math.max((t - start) / (end - start), 0), 1);
@@ -89,35 +63,27 @@ function drawWord(word, x, y, k, p) {
   ctx.restore();
 }
 
-// সিনেমাটিক শেষ: পেসাব শেষে সবকিছু কালো হতে শুরু, তারপর "to be continue" উঠে আসে
+// সিনেমাটিক শেষ: ওপর-নিচ থেকে কালো পর্দা নামবে, তারপর লেখা
 function drawEnding(ctx, t) {
   if (t <= PEE_END) return;
-  const black = phase(t, PEE_END, PEE_END + ENDING.fadeOut);
+  const p = phase(t, PEE_END, PEE_END + ENDING.fade);
+  const { width, height } = ctx.canvas;
   ctx.save();
-  ctx.fillStyle = `rgba(0, 0, 0, ${black})`;
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, width, (height / 2) * p);
+  ctx.fillRect(0, height - (height / 2) * p, width, (height / 2) * p);
+  ctx.globalAlpha = p;
+  ctx.fillRect(0, 0, width, height);
 
-  const riseStart = PEE_END + ENDING.fadeOut;
-  const p = phase(t, riseStart, riseStart + ENDING.textRise);
-  if (p > 0) {
-    const since = t - riseStart;
-    ctx.globalAlpha = p;
-    ctx.translate(
-      ctx.canvas.width / 2,
-      375 + 90 * (1 - p) + Math.sin(since * 1.5) * 4
-    );
-    ctx.font = "bold 58px 'Comic Sans MS', cursive";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineWidth = 8;
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = "rgba(59, 42, 26, 0.9)";
-    ctx.strokeText(ENDING.text, 0, 0);
-    ctx.shadowColor = "rgba(255, 220, 130, 0.55)";
-    ctx.shadowBlur = 18 + 8 * Math.sin(since * 1.8);
-    ctx.fillStyle = "#fff6d5";
-    ctx.fillText(ENDING.text, 0, 0);
-  }
+  const q = phase(t, PEE_END + ENDING.fade + 0.3, PEE_END + ENDING.fade + 1.8);
+  ctx.globalAlpha = q;
+  ctx.fillStyle = "#fff6d5";
+  ctx.font = "bold 64px 'Comic Sans MS', cursive";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(255, 220, 130, 0.6)";
+  ctx.shadowBlur = 20;
+  ctx.fillText(ENDING.text, width / 2, height / 2 + 30 * (1 - q));
   ctx.restore();
 }
 
@@ -127,40 +93,51 @@ function render(time) {
   if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0);
   if (t > 13) t = 13 + Math.max(t - 13 - EXTRA2, 0);
 
+  ctx.globalAlpha = 1;
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
-  drawFairyScene(ctx, t);
 
-  // পরী চলে যাওয়ার পর (t >= 20) bc দৃশ্যমান হবে, best choice লেখা উঠবে আর bc.mp3 বাজবে
-  if (t >= 20) {
-    const shrink = phase(t, 23, 28);
-    const k = mix(1, 110 / B_HEIGHT, shrink);
-    const bW = letterB.width * (B_HEIGHT / letterB.height);
-    const bEndX = canvas.width / 2 - 410;
-    const x = mix(bEndX, 300, shrink);
-    const y = mix(360, 595, shrink);
-    drawLetterB(ctx, letterB, x, y, bW * k, B_HEIGHT * k, time);
-    drawWind(ctx, bEndX, 360, time);
-    drawWord(WORDS[0].text, x, y, k, phase(t, WORDS[0].from, WORDS[0].to));
-    drawWord(WORDS[1].text, x, y, k, phase(t, WORDS[1].from, WORDS[1].to));
+  // S-এর সময় B ও C অদৃশ্য, পরী চলে গেলে আবার দৃশ্যমান
+  ctx.globalAlpha = 1 - phase(t, 8, 9) + phase(t, 20, 21);
 
-    // bc.mp3 শুরু
-    if (!bcAudioStarted) {
-      bcAudio.play().catch(() => {});
-      bcAudioStarted = true;
+  const shrink = phase(t, DOG_START, DOG_START + 5);
+  const k = mix(1, 110 / B_HEIGHT, shrink);
+  const bW = letterB.width * (B_HEIGHT / letterB.height);
+  const bEndX = canvas.width / 2 - 410;
+  const x = mix(bEndX, 300, shrink);
+  const y = mix(360, 595, shrink);
+  drawLetterB(ctx, letterB, x, y, bW * k, B_HEIGHT * k, time);
+  drawWind(ctx, bEndX, 360, time);
+  drawWord("best", x, y, k, phase(t, 20, 21));
+
+  if (t > 3) {
+    const rise = phase(t, 3, 5);
+    const bend = phase(t, 5, 7.5);
+    const cX = bEndX + bW / 2 + 170;
+    const straightY = GROUND_Y - BRUSH_LENGTH / 2 + BRUSH_LENGTH * (1 - rise);
+    const nowX = mix(cX, 480, shrink);
+    const nowY = mix(mix(straightY, 360, bend), 595, shrink);
+
+    ctx.save();
+    if (rise < 1) {
+      ctx.beginPath();
+      ctx.rect(0, 0, canvas.width, GROUND_Y);
+      ctx.clip();
     }
+    ctx.translate(nowX, nowY);
+    ctx.scale(k, k);
+    ctx.translate(Math.sin(time * 40), Math.cos(time * 33) * 0.7);
+    ctx.rotate(Math.sin(time * 35) * 0.006);
+    drawBrush(ctx, 0, 0, bend);
+    drawMayo(ctx, time, OFFSET + 7.5);
+    ctx.restore();
 
-    // bc.mp3 শেষ হলে কুকুর হাটা শুরু আর dogsong শুরু
-    if (bcAudio.ended && !dogStarted) {
-      dogStarted = true;
-      DOG_START = t;
-      DOG_SONG_START = t;
-      dogSong.play().catch(() => {});
-      PEE_END = DOG_START + 5 + 0.5 + ENDING.peeLength;
-      TOTAL_T = PEE_END + ENDING.fadeOut + ENDING.textRise + 5;
-    }
+    drawWord("choice", nowX, nowY, k, phase(t, 21, 22));
+    drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
 
+  ctx.globalAlpha = 1;
+  drawFairyScene(ctx, t);
   drawDog(ctx, t);
   drawEnding(ctx, t);
 }
@@ -185,86 +162,33 @@ function smooth(p) {
   return p * p * (3 - 2 * p);
 }
 
-function trackVolume(at, dur) {
-  const fadeIn = Math.min(AUDIO.fadeIn, dur / 3);
-  const fadeOut = Math.min(AUDIO.fadeOut, dur / 3);
-  let v = 1;
-  if (at < fadeIn) v = Math.min(v, smooth(at / fadeIn));
-  const left = dur - at;
-  if (left < fadeOut) v = Math.min(v, smooth(left / fadeOut));
-  return v;
-}
-
+// [গান, কখন শুরু, কখন শেষ, fade in, fade out]
 function tracks() {
-  return [[music, 0], [song, C_START], [sSong, S_START], [dogSong, DOG_SONG_START]];
-}
-
-function syncMusic() {
-  tracks().forEach(([audio, from]) => {
-    const dur = audio.duration || 0;
-    const at = current - from;
-    const on = playing && at >= 0 && !audio.ended && at < dur + AUDIO.tail;
-    if (on) {
-      if (audio.paused) {
-        audio.currentTime = Math.max(at, 0);
-        audio.play().catch(() => {});
-      }
-      audio.volume = trackVolume(at, dur);
-    } else {
-      if (!audio.paused) audio.pause();
-      audio.volume = 0;
-    }
+  return [
+    [music, 0, AUDIO.fadeIn, AUDIO.fadeOut],
+    [song, C_START, AUDIO.fadeIn, AUDIO.fadeOut],
+    [sSong, S_START, AUDIO.fadeIn, AUDIO.fadeOut],
+    [bcAudio, BC_START, 0.05, 0.1],
+    [dogSong, DOG_SONG_START, AUDIO.fadeIn, 2],
+  ].map(([audio, from, fadeIn, fadeOut]) => {
+    const end = Math.min(from + (audio.duration || 0), TOTAL);
+    return { audio, from, end, fadeIn, fadeOut };
   });
 }
 
-// ---------- ভয়েস (বন্ধ রাখা, bc.mp3 ব্যবহার করছি) ----------
-let WORD_TIME = 0;
-
-function pickVoice() {
-  if (!("speechSynthesis" in window)) return null;
-  const en = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-  return en.find(v => /natural|neural|online/i.test(v.name))
-      || en.find(v => /google/i.test(v.name))
-      || en.find(v => /zira|aria|jenny|samantha|female/i.test(v.name))
-      || en[0] || null;
-}
-
-let BASE_DOG_START = 0;
-let BASE_TOTAL = 0;
-let VOICE_HOLD = 0;
-let voicePending = false;
-let voiceTimer = null;
-
-function applyVoiceHold(hold) {
-  VOICE_HOLD = Math.max(hold, 0);
-  DOG_SONG_START = BASE_DOG_START + VOICE_HOLD;
-  TOTAL = BASE_TOTAL + VOICE_HOLD;
-  TOTAL_T = TOTAL - OFFSET - EXTRA - EXTRA2 - VOICE_HOLD;
-  bar.max = TOTAL;
-}
-
-function makeUtterance(text, pitch, rate) {
-  const u = new SpeechSynthesisUtterance(text);
-  const v = pickVoice();
-  if (v) u.voice = v;
-  u.lang = v ? v.lang : "en-US";
-  u.pitch = pitch;
-  u.rate = rate;
-  u.volume = 1;
-  return u;
-}
-
-function speakWords() {
-  // ভয়স সিনথেসিস বন্ধ — bc.mp3 ব্যবহার করা হচ্ছে
-  return;
-}
-
-function finishVoice() {
-  // ব্যবহার নেই
-}
-
-function stopSpeech() {
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+function syncMusic() {
+  tracks().forEach(({ audio, from, end, fadeIn, fadeOut }) => {
+    const on = playing && current >= from && current < end - 0.05;
+    if (!on) {
+      if (!audio.paused) audio.pause();
+      return;
+    }
+    audio.volume = Math.min(smooth((current - from) / fadeIn), smooth((end - current) / fadeOut));
+    if (audio.paused) {
+      audio.currentTime = current - from;
+      audio.play().catch(() => {});
+    }
+  });
 }
 
 function show() {
@@ -275,7 +199,6 @@ function show() {
 }
 
 function tick(now) {
-  const prev = current;
   current = Math.min(Math.max((now - startTime) / 1000, 0), TOTAL);
   show();
   if (current < TOTAL) frameId = requestAnimationFrame(tick);
@@ -295,7 +218,6 @@ function pause() {
   playing = false;
   playBtn.textContent = "▶ Play";
   cancelAnimationFrame(frameId);
-  stopSpeech();
   syncMusic();
 }
 
@@ -306,17 +228,29 @@ const ready = audio => new Promise(done => {
   setTimeout(done, 4000);
 });
 
+function buildTimeline() {
+  EXTRA = Math.max((song.duration || 5) - 5 + AUDIO.pad, 0);
+  EXTRA2 = Math.max((sSong.duration || 12) - 12 + AUDIO.pad, 0);
+  const shift = OFFSET + EXTRA + EXTRA2;
+  const bcTime = (bcAudio.duration || 4.5) + 0.3;
+  S_START = OFFSET + 8 + EXTRA;
+  BC_START = shift + 20;               // পরী চলে যাওয়ার মুহূর্ত
+  DOG_START = 20 + bcTime;             // bc.mp3 শেষে কুকুর হাঁটবে
+  DOG_SONG_START = shift + DOG_START;
+  PEE_END = DOG_START + 5.5 + ENDING.peeLength;
+  TOTAL = shift + PEE_END + ENDING.fade + ENDING.black;
+  bar.max = TOTAL;
+}
+
 Promise.all(
-  [letterB].map(img => img.decode())
+  [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage,
+   dogWalkImage, dogWalk2Image, dogPeeImage].map(img => img.decode())
 )
   .then(() => Promise.all([music, song, sSong, dogSong, bcAudio].map(ready)))
   .then(() => {
-    EXTRA = Math.max((song.duration || 5) - 5 + AUDIO.pad, 0);
-    EXTRA2 = Math.max((sSong.duration || 12) - 12 + AUDIO.pad, 0);
-    S_START = OFFSET + 8 + EXTRA;
-    BASE_DOG_START = OFFSET + 20 + EXTRA + EXTRA2;
-    BASE_TOTAL = OFFSET + EXTRA + EXTRA2 + 20 + (dogSong.duration || 0) + 2;
-    applyVoiceHold(0);
+    prepareSprites();
+    prepareDog();
+    buildTimeline();
     playBtn.addEventListener("click", () => (playing ? pause() : play()));
     let resumeAfterScrub = false;
     bar.addEventListener("input", () => {
