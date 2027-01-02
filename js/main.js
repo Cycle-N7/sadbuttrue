@@ -89,34 +89,42 @@ function drawEnding(ctx, t) {
 
 // ... আগের কোড ...
 
-const INTRO_DUR = 3;
+const INTRO_DUR = 4; // Intro-র সময় ৪ সেকেন্ড
 
 function drawIntro(ctx, t) {
   const { width, height } = ctx.canvas;
-  ctx.fillStyle = "#1e1e24";
+  const centerX = width / 2;
+  const centerY = height / 2;
+
+  ctx.fillStyle = "#1e1e24"; // ব্যাকগ্রাউন্ড কালার
   ctx.fillRect(0, 0, width, height);
 
-  if (t < 1) { // ফোঁটা পড়া (0-1s)
-    const y = phase(t, 0, 1) * (height / 2);
+  if (t < 1.5) {
+    // ফোঁটা উপর থেকে নিচে পড়ছে (0 - 1.5s)
+    const dropY = phase(t, 0, 1.5) * (centerY - 50);
     ctx.fillStyle = "#87ceeb";
     ctx.beginPath();
-    ctx.arc(width / 2, y, 10, 0, Math.PI * 2);
+    ctx.ellipse(centerX, dropY, 8, 20, 0, 0, Math.PI * 2);
     ctx.fill();
-  } else { // splash (1-2.5s)
-    const p = phase(t, 1, 2.5);
-    const radius = p * width;
-    ctx.fillStyle = "#87ceeb";
-    ctx.beginPath();
-    ctx.arc(width / 2, height / 2, radius, 0, Math.PI * 2);
-    ctx.fill();
+  } else if (t < 3.5) {
+    // Splash ইফেক্ট শুরু (1.5 - 3.5s)
+    const p = phase(t, 1.5, 3.5);
+    ctx.strokeStyle = "#87ceeb";
+    ctx.lineWidth = 15 * (1 - p);
 
-    // Fade out (2.5-3s)
-    if (t > 2.5) {
-      const alpha = 1 - phase(t, 2.5, 3);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = "#87ceeb";
-      ctx.fillRect(0, 0, width, height);
+    // একাধিক রিং বা ঢেউ তৈরি করা
+    for(let i=0; i<3; i++) {
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, p * (100 + i * 100), 0, Math.PI * 2);
+        ctx.stroke();
     }
+  } else {
+    // পুরো স্ক্রিনে ছড়িয়ে পড়া ও Fade out (3.5 - 4s)
+    const p = phase(t, 3.5, 4);
+    ctx.fillStyle = "#87ceeb";
+    ctx.globalAlpha = 1 - p;
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalAlpha = 1;
   }
 }
 
