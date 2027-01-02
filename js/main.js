@@ -3,13 +3,14 @@ const ctx = canvas.getContext("2d");
 
 const B_HEIGHT = 300;
 const GROUND_Y = 630;
-const OFFSET = 28.8;
-const C_START = 31.8;
+const INTRO_DUR = 3.5; // ইন্ট্রো এখন ৩.৫ সেকেন্ড
+const OFFSET = 0.5;    // ইন্ট্রোর পর মূল কাজ শুরুর সামান্য গ্যাপ
+const C_START = 3;     // ইন্ট্রোর পর ৩ সেকেন্ডে C আসবে
 let EXTRA = 0;
 let EXTRA2 = 0;
-let S_START = OFFSET + 8;
+let S_START = 8;       // ইন্ট্রোর পর ৮ সেকেন্ডে S আসবে
 let NOW = 0;
-let TOTAL = 180;
+let TOTAL = 60;
 
 let startTime = null;
 let frameId = null;
@@ -26,16 +27,14 @@ const sSong = new Audio("assets/ssong.mp3");
 const dogSong = new Audio("assets/dogsong.mp3");
 const bcAudio = new Audio("assets/bc.mp3");
 
-// ---------- গান ও শেষের সেটিংস ----------
 const AUDIO = { fadeIn: 0.8, fadeOut: 0.4, pad: 1.5 };
 const ENDING = {
-  peeLength: 16,   // পুরো dogsong শোনাতে চাইলে 34 দিন
-  fade: 3,        // সিনেমাটিকভাবে কালো হওয়ার সময়
-  black: 5,       // কালো স্ক্রিন
+  peeLength: 16,
+  fade: 3,
+  black: 5,
   text: "To be continued",
 };
 
-// সব সময় আগে থেকে হিসাব করা হয়, তাই টাইমলাইন টানলে বা রেকর্ড করলে ঠিক থাকে
 let BC_START = 0;
 let DOG_START = 1000;
 let DOG_SONG_START = 1000;
@@ -65,7 +64,6 @@ function drawWord(word, x, y, k, p) {
   ctx.restore();
 }
 
-// সিনেমাটিক শেষ: ওপর-নিচ থেকে কালো পর্দা নামবে, তারপর লেখা
 function drawEnding(ctx, t) {
   if (t <= PEE_END) return;
   const p = phase(t, PEE_END, PEE_END + ENDING.fade);
@@ -76,7 +74,6 @@ function drawEnding(ctx, t) {
   ctx.fillRect(0, height - (height / 2) * p, width, (height / 2) * p);
   ctx.globalAlpha = p;
   ctx.fillRect(0, 0, width, height);
-
   const q = phase(t, PEE_END + ENDING.fade + 0.3, PEE_END + ENDING.fade + 1.8);
   ctx.globalAlpha = q;
   ctx.fillStyle = "#fff6d5";
@@ -89,38 +86,30 @@ function drawEnding(ctx, t) {
   ctx.restore();
 }
 
-const INTRO_DUR = 4; // Intro-র সময় ৪ সেকেন্ড
-
 function drawIntro(ctx, t) {
   const { width, height } = ctx.canvas;
   const centerX = width / 2;
   const centerY = height / 2;
-
-  ctx.fillStyle = "#1e1e24"; // ব্যাকগ্রাউন্ড কালার
+  ctx.fillStyle = "#1e1e24";
   ctx.fillRect(0, 0, width, height);
 
-  if (t < 1.5) {
-    // ফোঁটা উপর থেকে নিচে পড়ছে (0 - 1.5s)
-    const y = phase(t, 0, 1.5) * (centerY - 50);
-    const size = 60; // ফোঁটার আকার
+  if (t < 1.2) {
+    const y = phase(t, 0, 1.2) * (centerY - 50);
+    const size = 60;
     ctx.drawImage(dropImage, centerX - size / 2, y - size / 2, size, size);
-  } else if (t < 3.5) {
-    // Splash ইফেক্ট শুরু (1.5 - 3.5s)
-    const p = phase(t, 1.5, 3.5);
+  } else if (t < 2.8) {
+    const p = phase(t, 1.2, 2.8);
     ctx.strokeStyle = "#87ceeb";
-    ctx.lineWidth = 15 * (1 - p);
-
-    // একাধিক রিং বা ঢেউ তৈরি করা
+    ctx.lineWidth = 10 * (1 - p);
     for(let i=0; i<3; i++) {
         ctx.beginPath();
-        ctx.arc(centerX, centerY, p * (100 + i * 100), 0, Math.PI * 2);
+        ctx.arc(centerX, centerY, p * (150 + i * 60), 0, Math.PI * 2);
         ctx.stroke();
     }
   } else {
-    // পুরো স্ক্রিনে ছড়িয়ে পড়া ও Fade out (3.5 - 4s)
-    const p = phase(t, 3.5, 4);
-    ctx.fillStyle = "#87ceeb";
-    ctx.globalAlpha = 1 - p;
+    const p = phase(t, 2.8, 3.5);
+    ctx.fillStyle = "#1e1e24";
+    ctx.globalAlpha = p;
     ctx.fillRect(0, 0, width, height);
     ctx.globalAlpha = 1;
   }
@@ -128,15 +117,13 @@ function drawIntro(ctx, t) {
 
 function render(time) {
   NOW = time;
-  let t = time - OFFSET;
-
-  if (t < INTRO_DUR) {
-    drawIntro(ctx, t);
+  if (time < INTRO_DUR) {
+    drawIntro(ctx, time);
     return;
   }
 
-  t -= INTRO_DUR;
-
+  let t = time - INTRO_DUR; // ইন্ট্রো শেষ হওয়ার পর t শুরু হবে ০ থেকে
+  
   if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0);
   if (t > 13) t = 13 + Math.max(t - 13 - EXTRA2, 0);
 
@@ -144,8 +131,6 @@ function render(time) {
   drawBackground(ctx, canvas.width, canvas.height);
   drawFireworks(ctx, t);
 
-  // S-এর সময় B ও C অদৃশ্য, পরী চলে গেলে আবার দৃশ্যমান
-  // csong শেষ (S_START) হওয়ার সাথে সাথে fade out এবং s ভেসে উঠবে
   ctx.globalAlpha = 1 - phase(t, 8, 9) + phase(t, S_START, S_START + 1);
 
   const shrink = phase(t, DOG_START, DOG_START + 5);
@@ -165,7 +150,6 @@ function render(time) {
     const straightY = GROUND_Y - BRUSH_LENGTH / 2 + BRUSH_LENGTH * (1 - rise);
     const nowX = mix(cX, 480, shrink);
     const nowY = mix(mix(straightY, 360, bend), 595, shrink);
-
     ctx.save();
     if (rise < 1) {
       ctx.beginPath();
@@ -179,7 +163,6 @@ function render(time) {
     drawBrush(ctx, 0, 0, bend);
     drawMayo(ctx, time, OFFSET + 7.5);
     ctx.restore();
-
     drawWord("চোদা", nowX, nowY, k, phase(t, S_START + 1, S_START + 2));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
@@ -210,14 +193,13 @@ function smooth(p) {
   return p * p * (3 - 2 * p);
 }
 
-// [গান, কখন শুরু, কখন শেষ, fade in, fade out]
 function tracks() {
   return [
     [music, INTRO_DUR, AUDIO.fadeIn, AUDIO.fadeOut],
-    [song, C_START, AUDIO.fadeIn, AUDIO.fadeOut],
-    [sSong, S_START, AUDIO.fadeIn, AUDIO.fadeOut],
-    [bcAudio, BC_START, 0.05, 0.1],
-    [dogSong, DOG_SONG_START, AUDIO.fadeIn, 2],
+    [song, INTRO_DUR + C_START, AUDIO.fadeIn, AUDIO.fadeOut],
+    [sSong, INTRO_DUR + S_START, AUDIO.fadeIn, AUDIO.fadeOut],
+    [bcAudio, INTRO_DUR + BC_START, 0.05, 0.1],
+    [dogSong, INTRO_DUR + DOG_SONG_START, AUDIO.fadeIn, 2],
   ].map(([audio, from, fadeIn, fadeOut]) => {
     const end = Math.min(from + (audio.duration || 0), TOTAL);
     return { audio, from, end, fadeIn, fadeOut };
@@ -279,14 +261,14 @@ const ready = audio => new Promise(done => {
 function buildTimeline() {
   EXTRA = Math.max((song.duration || 5) - 5 + AUDIO.pad, 0);
   EXTRA2 = Math.max((sSong.duration || 12) - 12 + AUDIO.pad, 0);
-  const shift = OFFSET + EXTRA + EXTRA2 + INTRO_DUR;
+  const baseTime = OFFSET + EXTRA + EXTRA2;
   const bcTime = (bcAudio.duration || 4.5) + 0.3;
-  S_START = OFFSET + 8 + EXTRA + INTRO_DUR;
-  BC_START = shift + 20;               // পরী চলে যাওয়ার মুহূর্ত
-  DOG_START = 20 + bcTime + INTRO_DUR;             // bc.mp3 শেষে কুকুর হাঁটবে
-  DOG_SONG_START = shift + DOG_START - INTRO_DUR;
+  S_START = 8 + EXTRA;
+  BC_START = baseTime + 20;
+  DOG_START = 20 + bcTime;
+  DOG_SONG_START = DOG_START;
   PEE_END = DOG_START + 5.5 + ENDING.peeLength;
-  TOTAL = shift + PEE_END + ENDING.fade + ENDING.black;
+  TOTAL = INTRO_DUR + baseTime + PEE_END + ENDING.fade + ENDING.black;
   bar.max = TOTAL;
 }
 
