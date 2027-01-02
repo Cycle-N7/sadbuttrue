@@ -139,7 +139,8 @@ function render(time) {
   drawFireworks(ctx, t);
 
   // S-এর সময় B ও C অদৃশ্য, পরী চলে গেলে আবার দৃশ্যমান
-  ctx.globalAlpha = 1 - phase(t, 8, 9) + phase(t, 20, 21);
+  // csong শেষ (S_START) হওয়ার সাথে সাথে fade out এবং s ভেসে উঠবে
+  ctx.globalAlpha = 1 - phase(t, 8, 9) + phase(t, S_START, S_START + 1);
 
   const shrink = phase(t, DOG_START, DOG_START + 5);
   const k = mix(1, 110 / B_HEIGHT, shrink);
@@ -149,7 +150,7 @@ function render(time) {
   const y = mix(360, 595, shrink);
   drawLetterB(ctx, letterB, x, y, bW * k, B_HEIGHT * k, time);
   drawWind(ctx, bEndX, 360, time);
-  drawWord("বোকা", x, y, k, phase(t, 20, 21));
+  drawWord("বোকা", x, y, k, phase(t, S_START, S_START + 1));
 
   if (t > 3) {
     const rise = phase(t, 3, 5);
@@ -173,7 +174,7 @@ function render(time) {
     drawMayo(ctx, time, OFFSET + 7.5);
     ctx.restore();
 
-    drawWord("চোদা", nowX, nowY, k, phase(t, 21, 22));
+    drawWord("চোদা", nowX, nowY, k, phase(t, S_START + 1, S_START + 2));
     drawSoil(ctx, cX, GROUND_Y, (t - 3) / 1.5);
   }
 
