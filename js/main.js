@@ -89,8 +89,6 @@ function drawEnding(ctx, t) {
   ctx.restore();
 }
 
-// ... আগের কোড ...
-
 const INTRO_DUR = 4; // Intro-র সময় ৪ সেকেন্ড
 
 function drawIntro(ctx, t) {
@@ -140,7 +138,7 @@ function render(time) {
   t -= INTRO_DUR;
 
   if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0);
-  // ... বাকি কোড ...
+  if (t > 13) t = 13 + Math.max(t - 13 - EXTRA2, 0);
 
   ctx.globalAlpha = 1;
   drawBackground(ctx, canvas.width, canvas.height);
@@ -215,7 +213,7 @@ function smooth(p) {
 // [গান, কখন শুরু, কখন শেষ, fade in, fade out]
 function tracks() {
   return [
-    [music, 0, AUDIO.fadeIn, AUDIO.fadeOut],
+    [music, INTRO_DUR, AUDIO.fadeIn, AUDIO.fadeOut],
     [song, C_START, AUDIO.fadeIn, AUDIO.fadeOut],
     [sSong, S_START, AUDIO.fadeIn, AUDIO.fadeOut],
     [bcAudio, BC_START, 0.05, 0.1],
