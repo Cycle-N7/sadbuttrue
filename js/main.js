@@ -87,11 +87,52 @@ function drawEnding(ctx, t) {
   ctx.restore();
 }
 
+// ... আগের কোড ...
+
+const INTRO_DUR = 3;
+
+function drawIntro(ctx, t) {
+  const { width, height } = ctx.canvas;
+  ctx.fillStyle = "#1e1e24";
+  ctx.fillRect(0, 0, width, height);
+
+  if (t < 1) { // ফোঁটা পড়া (0-1s)
+    const y = phase(t, 0, 1) * (height / 2);
+    ctx.fillStyle = "#87ceeb";
+    ctx.beginPath();
+    ctx.arc(width / 2, y, 10, 0, Math.PI * 2);
+    ctx.fill();
+  } else { // splash (1-2.5s)
+    const p = phase(t, 1, 2.5);
+    const radius = p * width;
+    ctx.fillStyle = "#87ceeb";
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fade out (2.5-3s)
+    if (t > 2.5) {
+      const alpha = 1 - phase(t, 2.5, 3);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#87ceeb";
+      ctx.fillRect(0, 0, width, height);
+    }
+  }
+}
+
 function render(time) {
   NOW = time;
   let t = time - OFFSET;
+
+  if (t < INTRO_DUR) {
+    drawIntro(ctx, t);
+    return;
+  }
+
+  t -= INTRO_DUR;
+
   if (t > 8) t = 8 + Math.max(t - 8 - EXTRA, 0);
-  if (t > 13) t = 13 + Math.max(t - 13 - EXTRA2, 0);
+  // ... বাকি কোড ...
 
   ctx.globalAlpha = 1;
   drawBackground(ctx, canvas.width, canvas.height);
