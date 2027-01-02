@@ -18,6 +18,8 @@ let playing = false;
 
 const letterB = new Image();
 letterB.src = "images/b.png";
+const dropImage = new Image();
+dropImage.src = "images/drop.png";
 const music = new Audio("assets/bsong.mp3");
 const song = new Audio("assets/csong.mp3");
 const sSong = new Audio("assets/ssong.mp3");
@@ -101,11 +103,9 @@ function drawIntro(ctx, t) {
 
   if (t < 1.5) {
     // ফোঁটা উপর থেকে নিচে পড়ছে (0 - 1.5s)
-    const dropY = phase(t, 0, 1.5) * (centerY - 50);
-    ctx.fillStyle = "#87ceeb";
-    ctx.beginPath();
-    ctx.ellipse(centerX, dropY, 8, 20, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const y = phase(t, 0, 1.5) * (centerY - 50);
+    const size = 60; // ফোঁটার আকার
+    ctx.drawImage(dropImage, centerX - size / 2, y - size / 2, size, size);
   } else if (t < 3.5) {
     // Splash ইফেক্ট শুরু (1.5 - 3.5s)
     const p = phase(t, 1.5, 3.5);
@@ -281,19 +281,19 @@ const ready = audio => new Promise(done => {
 function buildTimeline() {
   EXTRA = Math.max((song.duration || 5) - 5 + AUDIO.pad, 0);
   EXTRA2 = Math.max((sSong.duration || 12) - 12 + AUDIO.pad, 0);
-  const shift = OFFSET + EXTRA + EXTRA2;
+  const shift = OFFSET + EXTRA + EXTRA2 + INTRO_DUR;
   const bcTime = (bcAudio.duration || 4.5) + 0.3;
-  S_START = OFFSET + 8 + EXTRA;
+  S_START = OFFSET + 8 + EXTRA + INTRO_DUR;
   BC_START = shift + 20;               // পরী চলে যাওয়ার মুহূর্ত
-  DOG_START = 20 + bcTime;             // bc.mp3 শেষে কুকুর হাঁটবে
-  DOG_SONG_START = shift + DOG_START;
+  DOG_START = 20 + bcTime + INTRO_DUR;             // bc.mp3 শেষে কুকুর হাঁটবে
+  DOG_SONG_START = shift + DOG_START - INTRO_DUR;
   PEE_END = DOG_START + 5.5 + ENDING.peeLength;
   TOTAL = shift + PEE_END + ENDING.fade + ENDING.black;
   bar.max = TOTAL;
 }
 
 Promise.all(
-  [letterB, backgroundImage, brushImage, sImage, fairyImage, dogSitImage,
+  [letterB, dropImage, backgroundImage, brushImage, sImage, fairyImage, dogSitImage,
    dogWalkImage, dogWalk2Image, dogPeeImage].map(img => img.decode())
 )
   .then(() => Promise.all([music, song, sSong, dogSong, bcAudio].map(ready)))
